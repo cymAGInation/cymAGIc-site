@@ -4,6 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>cymAGIc — a dish that computes</title>
+<meta name="description" content="cymAGIc, the cymatic analog grounded intelligence computer: a liquid dish driven by sound that computes with wave interference, tunes itself, and feeds its own music back into the water. A Galaxy Frog research project.">
+<meta property="og:title" content="cymAGIc — a dish that computes">
+<meta property="og:description" content="Sound in. Geometry out. Topology as the answer. Art-based research into a physics-grounded analog computer.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cymagic.galaxyfrog.org/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;500;800&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap" rel="stylesheet">
@@ -87,7 +92,31 @@ tr.new td{animation:flash 1.2s ease-out}
 .big{font-family:Unbounded,sans-serif;font-weight:300;font-size:clamp(26px,3.6vw,48px);letter-spacing:-.03em;line-height:1.15;max-width:24ch}
 footer{padding:48px 0 64px;border-top:1px solid var(--mist);font-size:15px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
 
+/* story, timeline, figures, clothing */
+.story{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;margin-top:40px}
+.story p+p{margin-top:1em}
+.pull{font-family:Unbounded,sans-serif;font-weight:300;font-size:clamp(20px,2.2vw,28px);letter-spacing:-.02em;line-height:1.25;border-left:3px solid var(--res);padding-left:20px;margin-top:28px}
+.steps{list-style:none;margin-top:40px;display:grid;gap:0;counter-reset:s}
+.steps li{display:grid;grid-template-columns:64px 1fr;gap:20px;padding:22px 0;border-bottom:1px solid var(--mist)}
+.steps li::before{counter-increment:s;content:counter(s,decimal-leading-zero);font-family:Unbounded,sans-serif;font-weight:800;font-size:28px;color:var(--liquid);line-height:1}
+.steps h3{font-family:Unbounded,sans-serif;font-weight:500;font-size:17px;margin-bottom:6px}
+.steps p{font-size:16.5px;max-width:62ch}
+.figs{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:40px}
+.figs figure{background:var(--paper);border:1px solid var(--mist);border-radius:14px;overflow:hidden}
+.figs img{display:block;width:100%;height:320px;object-fit:cover;background:var(--mist)}
+.figs figcaption{padding:12px 16px;font-size:14.5px}
+.mood{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.mood span{font-family:Unbounded,sans-serif;font-size:13px;border:1.5px solid var(--ink);border-radius:999px;padding:8px 16px}
+.mood span:nth-child(3n+1){border-color:var(--res);color:var(--res)}
+.mood span:nth-child(3n+2){border-color:var(--liquid);color:var(--liquid)}
+.mood span:nth-child(3n){border-color:var(--frog);color:var(--frog)}
+.cta{display:inline-block;margin-top:24px;font-family:Unbounded,sans-serif;font-size:13px;text-decoration:none;background:var(--ink);color:var(--paper);border-radius:999px;padding:12px 22px}
+.cta.alt{background:transparent;border:1.5px solid var(--ink);color:var(--ink);margin-left:8px}
+.fine{font-size:15px;color:#46507f;margin-top:18px;max-width:70ch}
+
 @media (max-width:900px){
+  .story,.figs{grid-template-columns:1fr}
+  .steps li{grid-template-columns:44px 1fr}
   .hero,.loopgrid,.two{grid-template-columns:1fr}
   .thesis{grid-template-columns:1fr 1fr;row-gap:36px}
   .ring{margin:0 auto}
@@ -106,7 +135,7 @@ footer{padding:48px 0 64px;border-top:1px solid var(--mist);font-size:15px;displ
 <header class="wrap">
   <div class="bar">
     <div class="mark">cym<span>AGI</span>c</div>
-    <nav><a href="#loop">The loop</a><a href="#why">Why liquid</a><a href="#built">What's built</a><a href="https://galaxyfrog.org">GalaxyFrog</a></nav>
+    <nav><a href="#loop">The loop</a><a href="#why">Why liquid</a><a href="#story">Origin</a><a href="#built">On the bench</a><a href="#wear">Wear it</a><a href="https://galaxyfrog.org">GalaxyFrog</a></nav>
   </div>
 
   <div class="hero">
@@ -165,9 +194,47 @@ footer{padding:48px 0 64px;border-top:1px solid var(--mist);font-size:15px;displ
   </div>
 </section>
 
+<section id="story">
+  <div class="wrap">
+    <h2>Nature already has a language.</h2>
+    <div class="story">
+      <div>
+        <p>Cymatics are the shapes sound makes in matter: standing waves in water, oil or any liquid that will hold them. Every frequency draws its own geometry, and the pattern is never quite the same twice.</p>
+        <p>It started as art. Galaxy Frog turned voices into patterns and the patterns into clothing. Then, after a hundred hours of streaming live cymatic art, one question wouldn't leave: instead of an AI making pictures from the dish, could it read the dish like a language?</p>
+        <p class="pull">Not a human-designed symbol system. Symbols the physics already draws.</p>
+      </div>
+      <div>
+        <p>Today's AI works in symbols people invented. cymAGIc asks what happens if the symbols are standing waves instead: shapes that can't drift away from physics, because they are physics.</p>
+        <p>A fluid simulation can need 72 hours on 96 processors to solve 38 million equations every 5 milliseconds. A dish of water does that kind of interference for free, all the time. The bet is that a machine which learns to write and read that water gets grounded in something real, and that the computing is visible in the dish.</p>
+        <p>This is art-based research, and the people doing it are artists, not a lab. That is part of the point.</p>
+        <a class="cta" href="https://galaxyfrog.org/blogs/news/cymagic">Read the full write-up</a>
+      </div>
+    </div>
+    <div class="mood" aria-label="The mood of the work"><span>metaphysical</span><span>visionary</span><span>psychedelic</span><span>thoughtful</span><span>experimental</span><span>blissful</span></div>
+  </div>
+</section>
+
 <section id="built">
   <div class="wrap">
     <h2>What's running on the bench.</h2>
+    <ol class="steps">
+      <li><div><h3>Hello World, in Morse</h3><p>The first message written through the dish. Morse is already frequency and timing, so it fits the water naturally. It isn't a true encoding, but it proved a message could go in as sound and be read back as geometry.</p></div></li>
+      <li><div><h3>A tuner that learns the water with no training data</h3><p>Too little sound makes no pattern, too much makes chaos. The tuner hunts the narrow middle using topological feedback alone, and it has worked across different dish sizes, liquids and rigs. Teaching it not to see patterns that weren't there was the hardest part.</p></div></li>
+      <li><div><h3>Wave logic</h3><p>Early gates built from interference: two waves meet and the water does the operation. Binary handles one sequence at a time, though, and the real prize is parallel, where the whole state space lives in the dish at once.</p></div></li>
+      <li><div><h3>cymidi, the recursive loop</h3><p>A camera watches the cymatics and turns what it sees into MIDI. The notes play synthesizers, the sound goes back into the water, and the new pattern changes the next notes. The system influences itself through physics alone.</p></div></li>
+    </ol>
+    <div class="figs">
+      <figure><img src="https://cdn.shopify.com/s/files/1/0493/2898/0121/files/IMG_1196.jpg?v=1794689894" alt="A cymatic fluid pattern on the bench" loading="lazy" onerror="this.closest('figure').hidden=true"><figcaption>A pattern on the bench, tuned by the self-learning loop.</figcaption></figure>
+      <figure><img src="https://cdn.shopify.com/s/files/1/0493/2898/0121/files/Screenshot_2026-04-23_133215.png?v=1780558612" alt="The first cymatic Hello World, encoded in Morse code" loading="lazy" onerror="this.closest('figure').hidden=true"><figcaption>The first cymatic Hello World.</figcaption></figure>
+    </div>
+    <h2 style="margin-top:72px">Where it goes next.</h2>
+    <p style="margin-top:18px;max-width:62ch">A programming language made of cymatic symbols. A system that listens to real sound and answers in the dish. Perhaps a place where the machine has a physical world of its own to think in, not one we simulate for it. We're working out the next steps in the open, and we'll post them here.</p>
+  </div>
+</section>
+
+<section id="built-detail">
+  <div class="wrap">
+    <h2>The details.</h2>
     <div class="two">
       <div>
         <h3>Working demos</h3>
@@ -186,6 +253,22 @@ footer{padding:48px 0 64px;border-top:1px solid var(--mist);font-size:15px;displ
           <li>An addressable codex of confirmed triplets, not opaque trained weights.</li>
           <li>A closed loop that proposes its own next drive, not an open one.</li>
         </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="wear">
+  <div class="wrap">
+    <h2>Wear a sound.</h2>
+    <div class="story">
+      <div>
+        <p>The same dish that thinks also makes the art. A voice, a song or a stadium roar goes in as vibration, and the pattern it draws is printed on clothing.</p>
+        <p>A shirt made from a father's voice. A jacket from a retirement home singing together. Fundraiser shirts from children singing and beatboxing in Uganda. Someday, jerseys printed with the sound of the crowd at the moment of the goal.</p>
+      </div>
+      <div>
+        <p>Buying a piece funds the research, and the research keeps feeding the art.</p>
+        <a class="cta" href="https://galaxyfrog.org/collections">Shop the collection</a><a class="cta alt" href="https://galaxyfrog.org/blogs/news/cymagic">Read the blog</a>
       </div>
     </div>
   </div>
