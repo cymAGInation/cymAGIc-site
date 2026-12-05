@@ -1,0 +1,125 @@
+# Pages CMS config: https://pagescms.org
+content:
+  - name: page
+    label: Page text
+    type: file
+    path: content.json
+    format: json
+    fields:
+      - name: h1_main
+        label: "Headline"
+        type: string
+      - name: h1_thin
+        label: "Headline subtitle"
+        type: string
+      - name: p_01
+        label: "P: Sound drives a dish of liquid and the water sets…"
+        type: text
+      - name: h2_02
+        label: "H2: Propose, drive, read, compare, iterate."
+        type: string
+      - name: p_03
+        label: "P: Give the system a target shape. It proposes a dr…"
+        type: text
+      - name: p_04
+        label: "P: This loop runs on the illustration above, so you…"
+        type: text
+      - name: h2_05
+        label: "H2: Why a liquid instead of a chip."
+        type: string
+      - name: p_06
+        label: "P: All computing reduces to binary interference ope…"
+        type: text
+      - name: p_07
+        label: "P: A digital chip steps through those operations as…"
+        type: text
+      - name: p_08
+        label: "P: Cymatics resolves binary interference automatica…"
+        type: text
+      - name: p_09
+        label: "P: A liquid does its interference continuously and …"
+        type: text
+      - name: h2_10
+        label: "H2: Nature already has a language."
+        type: string
+      - name: p_11
+        label: "P: Cymatics are the shapes sound makes in matter: s…"
+        type: text
+      - name: p_12
+        label: "P: It started as art. Galaxy Frog turned voices int…"
+        type: text
+      - name: p_13
+        label: "P: Not a human-designed symbol system. Symbols the …"
+        type: string
+      - name: p_14
+        label: "P: Today's AI works in symbols people invented. cym…"
+        type: text
+      - name: p_15
+        label: "P: Simulating fluids on digital hardware is expensi…"
+        type: text
+      - name: p_16
+        label: "P: This is art-based research, done on a bench with…"
+        type: text
+      - name: h2_17
+        label: "H2: What's running on the bench."
+        type: string
+      - name: h3_18
+        label: "H3: Hello World, in Morse"
+        type: string
+      - name: p_19
+        label: "P: The first message written through the dish. Mors…"
+        type: text
+      - name: h3_20
+        label: "H3: A tuner that learns the water with no training d…"
+        type: string
+      - name: p_21
+        label: "P: Too little sound makes no pattern, too much make…"
+        type: text
+      - name: h3_22
+        label: "H3: Wave logic"
+        type: string
+      - name: p_23
+        label: "P: Early gates built from interference: two waves m…"
+        type: text
+      - name: h3_24
+        label: "H3: cymidi, the recursive loop"
+        type: string
+      - name: p_25
+        label: "P: A camera watches the cymatics and turns what it …"
+        type: text
+      - name: h2_26
+        label: "H2: What we have not shown."
+        type: string
+      - name: p_27
+        label: "P: The dish does not yet compute anything faster or…"
+        type: text
+      - name: h2_28
+        label: "H2: Where it goes next."
+        type: string
+      - name: p_29
+        label: "P: A programming language made of cymatic symbols. …"
+        type: text
+      - name: h2_30
+        label: "H2: The details."
+        type: string
+      - name: h3_31
+        label: "H3: Working demos"
+        type: string
+      - name: h3_32
+        label: "H3: What makes it different"
+        type: string
+      - name: h2_33
+        label: "H2: Wear a sound."
+        type: string
+      - name: p_34
+        label: "P: The same dish that thinks also makes the art. A …"
+        type: text
+      - name: p_35
+        label: "P: A shirt made from a father's voice. A jacket fro…"
+        type: text
+      - name: p_36
+        label: "P: Buying a piece funds the research, and the resea…"
+        type: text
+      - name: p_37
+        label: "P: When the system writes the code that drives its …"
+        type: text
