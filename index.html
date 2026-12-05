@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>cymAGIc — a dish that computes</title>
-<meta name="description" content="cymAGIc, the cymatic analog grounded intelligence computer: a liquid dish driven by sound that computes with wave interference, tunes itself, and feeds its own music back into the water. A Galaxy Frog research project.">
-<meta property="og:title" content="cymAGIc — a dish that computes">
-<meta property="og:description" content="Sound in. Geometry out. Topology as the answer. Art-based research into a physics-grounded analog computer.">
+<title>cymAGIc — computing with a dish of water</title>
+<meta name="description" content="cymAGIc, the cymatic analog grounded intelligence computer: an experiment in computing with a liquid dish driven by sound: it tunes itself to the water and feeds its own music back into it. A Galaxy Frog research project.">
+<meta property="og:title" content="cymAGIc — computing with a dish of water">
+<meta property="og:description" content="Sound in, standing waves out, topology as the reading. An experiment in physics-grounded analog computing.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://cymagic.galaxyfrog.org/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -140,12 +140,12 @@ footer{padding:48px 0 64px;border-top:1px solid var(--mist);font-size:15px;displ
 
   <div class="hero">
     <div class="dishbox">
-      <canvas id="dish" width="560" height="560" aria-label="Simulated liquid dish showing a standing wave interference pattern"></canvas>
+      <canvas id="dish" width="560" height="560" aria-label="Illustration of a standing wave pattern, drawn by a simple wave sum, not the real dish"></canvas>
       <div class="betti" aria-live="polite">β₀ <b id="b0">–</b> β₁ <b id="b1">–</b></div>
     </div>
     <div>
-      <h1>The dish computes.<span class="thin">Sound in. Geometry out. Topology as the answer.</span></h1>
-      <p class="lede">A physical liquid dish driven by sound solves wave interference in real time. cymAGIc learns which inputs make which patterns, reads the patterns as topology, and uses that topology as a result.</p>
+      <h1>A dish of water, listened to.<span class="thin">Sound in. Standing waves out. Topology as the reading.</span></h1>
+      <p class="lede">Sound drives a dish of liquid and the water sets up standing waves. cymAGIc tries to learn which drives make which shapes, reads each shape as topology, and uses that reading to choose the next drive. The dish above is an illustration drawn by a simple wave sum, not a simulation of our rig.</p>
       <div class="controls">
         <div class="ctl"><label for="freq">Drive frequency <span id="freqv"></span></label><input id="freq" type="range" min="20" max="120" step="0.1" value="58"></div>
         <div class="ctl"><label for="amp">Amplitude <span id="ampv"></span></label><input id="amp" type="range" min="0.05" max="1" step="0.01" value="0.62"></div>
@@ -166,6 +166,7 @@ footer{padding:48px 0 64px;border-top:1px solid var(--mist);font-size:15px;displ
       </div>
       <div>
         <p>Give the system a target shape. It proposes a drive, sends it into the dish, reads the pattern with persistent homology, compares the Betti numbers to the target, and adjusts. Every confirmed hit goes into the resonance codex as a (frequency, amplitude, topology) triplet.</p>
+        <p class="fine">This loop runs on the illustration above, so you can see the idea. The real loop runs on the physical dish.</p>
         <div class="target">
           <label>Target β₀ <input id="t0" type="number" min="1" max="60" value="7"></label>
           <label>Target β₁ <input id="t1" type="number" min="0" max="60" value="1"></label>
@@ -187,9 +188,9 @@ footer{padding:48px 0 64px;border-top:1px solid var(--mist);font-size:15px;displ
     <h2>Why a liquid instead of a chip.</h2>
     <div class="thesis">
       <div><p>All computing reduces to binary interference operations: AND, OR, XOR and their kin.</p></div>
-      <div><p>Silicon samples that state space one point at a time, walking through 18.4 quintillion possibilities in 64-bit space.</p></div>
+      <div><p>A digital chip steps through those operations as discrete switching events, one after another.</p></div>
       <div><p>Cymatics resolves binary interference automatically. Waves meet, cancel, reinforce. The physics does the operation.</p></div>
-      <div><p>A liquid can instantiate the whole state space at once, opening a path to higher bit depths, faster than silicon.</p></div>
+      <div><p>A liquid does its interference continuously and in parallel. Whether that can be made useful for computing is the open question we are testing. It has not beaten a chip at anything.</p></div>
     </div>
   </div>
 </section>
@@ -205,8 +206,8 @@ footer{padding:48px 0 64px;border-top:1px solid var(--mist);font-size:15px;displ
       </div>
       <div>
         <p>Today's AI works in symbols people invented. cymAGIc asks what happens if the symbols are standing waves instead: shapes that can't drift away from physics, because they are physics.</p>
-        <p>A fluid simulation can need 72 hours on 96 processors to solve 38 million equations every 5 milliseconds. A dish of water does that kind of interference for free, all the time. The bet is that a machine which learns to write and read that water gets grounded in something real, and that the computing is visible in the dish.</p>
-        <p>This is art-based research, and the people doing it are artists, not a lab. That is part of the point.</p>
+        <p>Simulating fluids on digital hardware is expensive: one example we cite needed 72 hours on 96 processors to solve 38 million equations every 5 milliseconds. A real fluid does this kind of wave interference by itself. The question is whether a machine that learns to write to and read from that water can use it, and whether grounding it in a physical medium gives something a purely digital system lacks.</p>
+        <p>This is art-based research, done on a bench with a camera, an amplifier and a dish.</p>
         <a class="cta" href="https://galaxyfrog.org/blogs/news/cymagic">Read the full write-up</a>
       </div>
     </div>
@@ -227,6 +228,8 @@ footer{padding:48px 0 64px;border-top:1px solid var(--mist);font-size:15px;displ
       <figure><img src="https://cdn.shopify.com/s/files/1/0493/2898/0121/files/IMG_1196.jpg?v=1794689894" alt="A cymatic fluid pattern on the bench" loading="lazy" onerror="this.closest('figure').hidden=true"><figcaption>A pattern on the bench, tuned by the self-learning loop.</figcaption></figure>
       <figure><img src="https://cdn.shopify.com/s/files/1/0493/2898/0121/files/Screenshot_2026-04-23_133215.png?v=1780558612" alt="The first cymatic Hello World, encoded in Morse code" loading="lazy" onerror="this.closest('figure').hidden=true"><figcaption>The first cymatic Hello World.</figcaption></figure>
     </div>
+    <h2 style="margin-top:72px">What we have not shown.</h2>
+    <p style="margin-top:18px;max-width:62ch">The dish does not yet compute anything faster or better than an ordinary computer. The pattern reader handles simple shapes and is still unreliable on rich ones. The binary logic handles one sequence at a time, and the parallel use of the water is untested. The tuner works across the dishes and liquids we have tried, which is not every one. The wave-interference reasoning is a hypothesis, and each demo here tests a small piece of it.</p>
     <h2 style="margin-top:72px">Where it goes next.</h2>
     <p style="margin-top:18px;max-width:62ch">A programming language made of cymatic symbols. A system that listens to real sound and answers in the dish. Perhaps a place where the machine has a physical world of its own to think in, not one we simulate for it. We're working out the next steps in the open, and we'll post them here.</p>
   </div>
@@ -240,7 +243,7 @@ footer{padding:48px 0 64px;border-top:1px solid var(--mist);font-size:15px;displ
         <h3>Working demos</h3>
         <ul>
           <li><em>Hello World</em> written through the dish.</li>
-          <li><em>NAND gate</em>, the universal logic primitive, from interference.</li>
+          <li><em>Early logic gates</em> from interference, including NAND.</li>
           <li><em>Self-tuning resonance controller</em> that hunts green-center balance on its own.</li>
           <li><em>cymidi</em>, a recursive loop: camera, topology, MIDI, music, back into the dish.</li>
         </ul>
@@ -248,7 +251,7 @@ footer{padding:48px 0 64px;border-top:1px solid var(--mist);font-size:15px;displ
       <div>
         <h3>What makes it different</h3>
         <ul>
-          <li>A resonant Faraday dish, not a turbulent bucket stirred by motors.</li>
+          <li>A resonant dish that is driven below the surface-wave threshold, so patterns form as Faraday waves.</li>
           <li>Persistent homology readout (β₀, β₁ via CubicalRipser), not raw pixels.</li>
           <li>An addressable codex of confirmed triplets, not opaque trained weights.</li>
           <li>A closed loop that proposes its own next drive, not an open one.</li>
