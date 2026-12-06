@@ -437,5 +437,6 @@ $('run').onclick=()=>{running=!running; $('run').setAttribute('aria-pressed',run
 $('clear').onclick=()=>{codex.length=0;$('codex').innerHTML='<tr><td class="empty" colspan="5">No confirmed triplets yet.</td></tr>';};
 })();
 </script>
+<script>/* page editor: open the site with ?edit */ if(/[?&]edit\b/.test(location.search)){const s=document.createElement('script');s.src='edit.js?v='+Date.now();document.body.appendChild(s);}</script>
 </body>
 </html>
