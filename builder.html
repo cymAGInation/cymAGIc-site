@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>cymAGIc page builder</title>
+<link rel="stylesheet" href="https://unpkg.com/grapesjs@0.21.13/dist/css/grapes.min.css">
+<script src="https://unpkg.com/grapesjs@0.21.13/dist/grapes.min.js"></script>
+<script src="https://unpkg.com/grapesjs-blocks-basic@1.0.2/dist/index.js"></script>
+<script src="https://unpkg.com/grapesjs-parser-postcss@1.0.3/dist/index.js"></script>
+<style>
+  :root{--bar:#16215C;--accent:#C23A8F}
+  html,body{margin:0;height:100%;background:#1e1e24;font:13px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+  #top{height:48px;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--bar);color:#fff;box-sizing:border-box}
+  #top b{font-size:14px;margin-right:6px}
+  #msg{flex:1;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #top button,#top a{background:#fff;color:var(--bar);border:0;border-radius:999px;padding:7px 14px;cursor:pointer;font-weight:600;text-decoration:none;font-size:13px}
+  #top button.pri{background:var(--accent);color:#fff}
+  #top button:disabled{opacity:.45;cursor:default}
+  #gjs{height:calc(100% - 48px)}
+  .gjs-one-bg{background:#22232b}
+  .gjs-four-color,.gjs-four-color-h:hover{color:#e46bb8}
+  #modal{position:fixed;inset:0;background:rgba(10,12,30,.55);display:none;align-items:center;justify-content:center;z-index:100}
+  #modal.on{display:flex}
+  #modal .box{background:#fff;color:#16215C;border-radius:14px;padding:20px;width:min(420px,calc(100vw - 32px))}
+  #modal h3{margin:0 0 8px;font-size:16px}
+  #modal ol{padding-left:20px}
+  #modal input{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #C9D3D6;border-radius:8px;margin-top:6px}
+  #modal button{background:#16215C;color:#fff;border:0;border-radius:999px;padding:8px 16px;cursor:pointer;margin:12px 6px 0 0}
+  #modal button.ghost{background:#EEF2EF;color:#16215C}
+  #modal .note{color:#a0306f;min-height:1.2em}
+</style>
+</head>
+<body>
+<div id="top">
+  <b>cymAGIc builder</b>
+  <span id="msg">Loading your page…</span>
+  <button id="undo" title="Undo (Cmd+Z)">Undo</button>
+  <button id="redo" title="Redo (Cmd+Shift+Z)">Redo</button>
+  <a href="/" target="_blank" rel="noopener">View site</a>
+  <button id="git">Connect GitHub</button>
+  <button id="save" class="pri" disabled>Save</button>
+</div>
+<div id="gjs"></div>
+
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="mh">
+  <div class="box">
+    <h3 id="mh">Connect GitHub (one time)</h3>
+    <p>So Save can update the live site. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Make a token on GitHub</a>:</p>
+    <ol>
+      <li>Repository access: Only select repositories → <b>cymAGIc-site</b></li>
+      <li>Permissions → Repository → <b>Contents: Read and write</b></li>
+      <li>Generate, copy it, paste it here.</li>
+    </ol>
+    <p>It's stored only in this browser.</p>
+    <input id="tok" type="password" placeholder="github_pat_…" autocomplete="off">
+    <p class="note" id="mnote"></p>
+    <button id="mconnect">Connect</button><button id="mforget" class="ghost">Disconnect</button><button id="mclose" class="ghost">Close</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const REPO = 'cymAGInation/cymAGIc-site', BRANCH = 'main', FILE = 'index.html';
+const TOKEN_KEY = 'cyed-token';
+const store = {
+  get() { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; } },
+  set(v) { try { v ? localStorage.setItem(TOKEN_KEY, v) : localStorage.removeItem(TOKEN_KEY); } catch {} },
+};
+const $ = id => document.getElementById(id);
+const say = t => { $('msg').textContent = t; };
+let token = store.get(), sha = null, srcDoc = null, scripts = [], editor = null, saving = false;
+let loaded = false, changed = false;   // GrapesJS's own dirty counter stays at 0 without storage, so track it here
+
+const b64 = s => { const b = new TextEncoder().encode(s); let r = ''; for (let i = 0; i < b.length; i += 0x8000) r += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(r); };
+const unb64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0)));
+
+async function gh(path, opts = {}) {
+  const r = await fetch('https://api.github.com/repos/' + REPO + path, {
+    ...opts, headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', ...(opts.headers || {}) } });
+  if (!r.ok) {
+    throw new Error(r.status === 401 ? 'GitHub rejected the token. Reconnect with a new one.'
+      : r.status === 404 ? 'GitHub says not found. The token may not have access to ' + REPO + '.'
+      : r.status === 409 ? 'The page changed on GitHub since you opened it. Reload the builder, then redo your change.'
+      : 'GitHub error ' + r.status + ': ' + (await r.text()).slice(0, 160));
+  }
+  return r.json();
+}
+
+async function loadSource() {
+  if (token) { const f = await gh('/contents/' + FILE + '?ref=' + BRANCH); sha = f.sha; return unb64(f.content); }
+  const r = await fetch('/' + FILE + '?b=' + Date.now(), { cache: 'no-store' });
+  if (!r.ok) throw new Error('Could not load the page (' + r.status + ')');
+  sha = null; return r.text();
+}
+
+function refresh() {
+  $('git').textContent = token ? 'GitHub ✓' : 'Connect GitHub';
+  $('save').textContent = token ? 'Save' : 'Download';
+  $('save').disabled = !editor || saving || !changed;
+}
+
+/* Turn the page file into: head (kept), CSS (editable), body (editable), scripts (kept as they are). */
+function splitPage(text) {
+  srcDoc = new DOMParser().parseFromString(text, 'text/html');
+  const style = srcDoc.head.querySelector('style');
+  const css = style ? style.textContent : '';
+  scripts = [...srcDoc.body.querySelectorAll('script')].map(s => { const h = s.outerHTML; s.remove(); return h; });
+  const fonts = [...srcDoc.head.querySelectorAll('link[rel=stylesheet]')].map(l => l.href);
+  return { css, html: srcDoc.body.innerHTML, fonts };
+}
+
+function buildPage() {
+  const head = srcDoc.head.cloneNode(true);
+  let style = head.querySelector('style');
+  if (!style) { style = srcDoc.createElement('style'); head.append(style); }
+  style.textContent = '\n' + editor.getCss() + '\n';
+  let body = editor.getHtml().trim().replace(/^<body[^>]*>/i, '').replace(/<\/body>$/i, '');
+  return '<!DOCTYPE html>\n<html lang="' + (srcDoc.documentElement.lang || 'en') + '">\n' + head.outerHTML +
+    '\n<body>\n' + body + '\n' + scripts.join('\n') + '\n</body>\n</html>\n';
+}
+
+/* Blocks you can drag in, using the site's own styles */
+function siteBlocks(bm) {
+  const cat = 'cymAGIc';
+  bm.add('cy-section', { label: 'Section', category: cat, content:
+    '<section><div class="wrap"><h2>New section</h2><p>Write something here.</p></div></section>' });
+  bm.add('cy-two', { label: 'Two columns', category: cat, content:
+    '<section><div class="wrap"><h2>Heading</h2><div class="story"><div><p>Left column.</p></div><div><p>Right column.</p></div></div></div></section>' });
+  bm.add('cy-heading', { label: 'Heading', category: cat, content: '<h2>Heading</h2>' });
+  bm.add('cy-sub', { label: 'Small heading', category: cat, content: '<h3>Small heading</h3>' });
+  bm.add('cy-para', { label: 'Paragraph', category: cat, content: '<p>A paragraph of text.</p>' });
+  bm.add('cy-quote', { label: 'Pull quote', category: cat, content: '<p class="pull">A line that stands out.</p>' });
+  bm.add('cy-big', { label: 'Big statement', category: cat, content: '<p class="big">A big statement.</p>' });
+  bm.add('cy-button', { label: 'Button link', category: cat, content: '<a class="cta" href="#">Button</a>' });
+  bm.add('cy-image', { label: 'Image + caption', category: cat, content:
+    '<figure style="margin:24px 0"><img src="https://placehold.co/800x450?text=Image" alt="" style="width:100%;display:block;border-radius:14px"><figcaption style="padding:8px 0;font-size:14.5px">Caption</figcaption></figure>' });
+  bm.add('cy-tags', { label: 'Word pills', category: cat, content:
+    '<div class="mood"><span>word</span><span>word</span><span>word</span></div>' });
+}
+
+async function init() {
+  refresh();
+  let text;
+  try { text = await loadSource(); } catch (e) { say(e.message); return; }
+  const { css, html, fonts } = splitPage(text);
+
+  editor = grapesjs.init({
+    container: '#gjs', height: '100%', width: 'auto',
+    fromElement: false, storageManager: false,
+    protectedCss: '', keepUnusedStyles: true, avoidInlineStyle: true,
+    canvas: { styles: fonts },
+    parser: { optionsHtml: { allowScripts: false, allowUnsafeAttr: true } },
+    // PostCSS parser keeps CSS exactly as written (the built-in one drops shorthands that use var(--colors))
+    plugins: [window['grapesjs-parser-postcss'], window['grapesjs-blocks-basic']].filter(Boolean),
+    pluginsOpts: {},
+    deviceManager: { devices: [
+      { id: 'desktop', name: 'Desktop', width: '' },
+      { id: 'tablet', name: 'Tablet', width: '820px', widthMedia: '900px' },
+      { id: 'mobile', name: 'Phone', width: '380px', widthMedia: '520px' },
+    ] },
+  });
+  editor.setStyle(css);
+  editor.setComponents(html);
+  siteBlocks(editor.BlockManager);
+
+  editor.on('load', () => {
+    // the dish animation only runs on the live site; show a stand-in so it isn't blank here
+    const d = editor.Canvas.getDocument();
+    const st = d.createElement('style');
+    st.textContent = '#dish{background:radial-gradient(circle at 40% 35%,#c9d3ff,#2437B8 55%,#16215C)}';
+    d.head.append(st);
+    editor.UndoManager.clear();
+    loaded = true; changed = false;
+    say(token ? 'Click anything to select it. Style it on the right. Drag blocks in from the right. Save puts it live.'
+              : 'Click anything to select it. Style it on the right. Connect GitHub to save straight to the site.');
+    refresh();
+  });
+  editor.on('update component:add component:remove component:update style:property:update styleable:change',
+    () => { if (loaded) changed = true; refresh(); });
+  editor.on('component:selected', () => editor.Panels.getButton('views', 'open-sm') && editor.Panels.getButton('views', 'open-sm').set('active', true));
+}
+
+$('undo').onclick = () => editor && editor.UndoManager.undo();
+$('redo').onclick = () => editor && editor.UndoManager.redo();
+
+$('save').onclick = async () => {
+  if (!editor) return;
+  const html = buildPage();
+  if (!token) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = FILE;
+    document.body.append(a); a.click(); a.remove();
+    say('Downloaded index.html. Connect GitHub to save straight to the site.');
+    return;
+  }
+  saving = true; refresh(); say('Saving to GitHub…');
+  try {
+    const r = await gh('/contents/' + FILE, { method: 'PUT', body: JSON.stringify({
+      message: 'Edit page (builder)', branch: BRANCH, sha, content: b64(html) }) });
+    sha = r.content.sha;
+    changed = false;
+    say('Saved. The live site updates in about a minute.');
+  } catch (e) { say(e.message); }
+  saving = false; refresh();
+};
+
+const modal = $('modal');
+$('git').onclick = () => { $('mnote').textContent = ''; $('tok').value = ''; $('mforget').hidden = !token; modal.classList.add('on'); $('tok').focus(); };
+$('mclose').onclick = () => modal.classList.remove('on');
+$('mforget').onclick = () => { store.set(''); token = ''; sha = null; modal.classList.remove('on'); refresh(); say('Disconnected. Save now downloads the file.'); };
+$('mconnect').onclick = async () => {
+  const v = $('tok').value.trim(); if (!v) return;
+  const prev = token; token = v; $('mnote').textContent = 'Checking…';
+  try {
+    const f = await gh('/contents/' + FILE + '?ref=' + BRANCH); sha = f.sha;
+    store.set(token); modal.classList.remove('on'); refresh();
+    say('Connected. Save now writes straight to the live site.');
+  } catch (e) { token = prev; $('mnote').textContent = e.message; }
+};
+addEventListener('keydown', e => { if (e.key === 'Escape') modal.classList.remove('on'); });
+addEventListener('beforeunload', e => { if (changed) { e.preventDefault(); e.returnValue = ''; } });
+
+init();
+})();
+</script>
+</body>
+</html>
