@@ -1,8 +1,10 @@
 {
-  "p_01": "Sound drives a dish of liquid and the water sets up standing waves. cymAGIc tries to learn which drives make which shapes, reads each shape as topology, and uses that reading to choose the next drive. The dish above is an illustration drawn by a simple wave sum, not a simulation of our rig.",
-  "h2_02": "Propose, drive, read, compare, iterate.",
-  "p_03": "Give the system a target shape. It proposes a drive, sends it into the dish, reads the pattern with persistent homology, compares the Betti numbers to the target, and adjusts. Every confirmed hit goes into the resonance codex as a (frequency, amplitude, topology) triplet.",
-  "p_04": "This loop runs on the illustration above, so you can see the idea. The real loop runs on the physical dish.",
+  "h1_main": "CymAGIc",
+  "h1_thin": "Cymatic Analog General Intelligence Computing",
+  "p_01": "Recursive self improving wave physics using analog fluid dynamics for computation.",
+  "h2_02": "cymAGInation",
+  "p_03": "A a self observant analog standing wave physical programming language for ai ",
+  "p_04": "Fluid dynamics as code and constructive or destructive wave interference as computation in machine learning ",
   "h2_05": "Why a liquid instead of a chip.",
   "p_06": "All computing reduces to binary interference operations: AND, OR, XOR and their kin.",
   "p_07": "A digital chip steps through those operations as discrete switching events, one after another.",
@@ -35,7 +37,5 @@
   "p_34": "The same dish that thinks also makes the art. A voice, a song or a stadium roar goes in as vibration, and the pattern it draws is printed on clothing.",
   "p_35": "A shirt made from a father's voice. A jacket from a retirement home singing together. Fundraiser shirts from children singing and beatboxing in Uganda. Someday, jerseys printed with the sound of the crowd at the moment of the goal.",
   "p_36": "Buying a piece funds the research, and the research keeps feeding the art.",
-  "p_37": "When the system writes the code that drives its own next state, that's cymAGIc.",
-  "h1_main": "A dish of water, listened to.",
-  "h1_thin": "Sound in. Standing waves out. Topology as the reading."
+  "p_37": "When the system writes the code that drives its own next state, that's cymAGIc."
 }
