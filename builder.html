@@ -149,7 +149,7 @@ async function init() {
 
   editor = grapesjs.init({
     container: '#gjs', height: '100%', width: 'auto',
-    fromElement: false, storageManager: false,
+    fromElement: false, storageManager: false, blockManager: { appendOnClick: true },
     protectedCss: '', keepUnusedStyles: true, avoidInlineStyle: true,
     canvas: { styles: fonts },
     parser: { optionsHtml: { allowScripts: false, allowUnsafeAttr: true } },
