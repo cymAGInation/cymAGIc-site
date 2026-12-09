@@ -172,7 +172,7 @@ const joinBtn = $('live-join'), leaveBtn = $('live-leave'), drive = $('live-driv
 const freq = $('live-freq'), freqv = $('live-freqv'), note = $('live-note');
 const upload = $('live-file') && $('live-file').closest('.filebtn');
 if (upload) upload.hidden = true;
-let me = null, online = false, img = null, lastState = null, playing = false, timer = null;
+let me = null, online = false, img = null, lastState = null, playing = false, timer = null, misses = 0, frameN = 0, frameGen = 0;
 const say = t => { note.textContent = t || ''; };
 
 const get = p => fetch(BENCH + p, { cache: 'no-store' }).then(r => r.json());
@@ -189,21 +189,47 @@ function setOnline(on) {
   joinBtn.disabled = !on;
   if (on && !img) {
     img = new Image(); img.alt = 'Live camera view of the cymatics dish'; img.decoding = 'async';
-    img.onerror = () => { if (img) { img.remove(); img = null; } };
-    img.src = BENCH + '/stream?t=' + Date.now(); screen.prepend(img);
+    screen.prepend(img); frames(++frameGen);
   }
   if (!on) {
-    if (img) { img.src = ''; img.remove(); img = null; }
+    frameGen++;
+    if (img) { if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src); img.remove(); img = null; }
     drive.hidden = true; leaveBtn.hidden = true; joinBtn.hidden = false;
     $('live-status').textContent = 'The dish is offline right now.';
     me = null; clearInterval(timer); timer = null;
   }
 }
 
+// the picture: three requests in flight, each for a later frame, so the tunnel's delay overlaps
+let askN = 0, shownN = 0;
+async function frames(gen) {
+  for (let k = 0; k < 3; k++) fetcher(gen);
+}
+async function fetcher(gen) {
+  while (gen === frameGen && img) {
+    const a = Math.max(frameN, askN); askN = a + 1;
+    try {
+      const r = await fetch(BENCH + '/frame.jpg?after=' + a, { cache: 'no-store' });
+      if (!r.ok) throw 0;
+      const n = +(r.headers.get('X-Frame') || 0);
+      const blob = await r.blob();
+      if (n < a - 5) { shownN = 0; frameN = askN = n; }        // the server restarted: count again
+      frameN = Math.max(frameN, n);
+      if (gen !== frameGen || !img || n <= shownN) continue;   // an older frame arrived late
+      shownN = n;
+      const url = URL.createObjectURL(blob), old = img.src; img.src = url;
+      if (old.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(old), 1000);
+    } catch { askN = frameN; await new Promise(r => setTimeout(r, 1000)); }
+  }
+}
+
 async function poll() {
   if (!me) return;
-  try { const s = await get('/state?id=' + me); if (!s.online) return setOnline(false); render(s); }
-  catch { setOnline(false); }
+  try {
+    const s = await get('/state?id=' + me);
+    if (!s.online) { if (++misses >= 3) setOnline(false); return; }
+    misses = 0; render(s);
+  } catch { if (++misses >= 3) setOnline(false); }   // one slow reply is not "offline"
 }
 
 function render(s) {
