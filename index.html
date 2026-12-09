@@ -162,7 +162,7 @@ $('clear').onclick=()=>{codex.length=0;$('codex').innerHTML='<tr><td class="empt
 </script>
 <script>/* live dish: drives the real bench through dish_live.py */
 (() => {
-const DEFAULT_BENCH = 'https://YOUR-BENCH.ts.net';   // set this to your Tailscale Funnel address
+const DEFAULT_BENCH = 'https://YOUR-BENCH.example';   // set this to the tunnel address of dish_live.py
 const q = new URLSearchParams(location.search).get('bench');
 const BENCH = (q && /^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)/.test(q) ? q : DEFAULT_BENCH).replace(/\/$/, '');
 const $ = id => document.getElementById(id);
@@ -170,10 +170,16 @@ if (!$('live-screen')) return;
 const screen = $('live-screen'), off = $('live-off'), badge = $('live-badge'), readout = $('live-readout');
 const joinBtn = $('live-join'), leaveBtn = $('live-leave'), drive = $('live-drive');
 const freq = $('live-freq'), freqv = $('live-freqv'), note = $('live-note');
-let ws = null, me = null, online = false, img = null, lastState = null, playing = false;
+const upload = $('live-file') && $('live-file').closest('.filebtn');
+if (upload) upload.hidden = true;
+let me = null, online = false, img = null, lastState = null, playing = false, timer = null;
 const say = t => { note.textContent = t || ''; };
-const AMP = { BASELINE: 'measuring the still dish', IDLE: 'resting', RAMP: 'raising the level until a pattern forms',
-              SETTLING: 'settling into the pattern', FOUND: 'pattern found, holding steady' };
+
+const get = p => fetch(BENCH + p, { cache: 'no-store' }).then(r => r.json());
+const post = (p, o) => fetch(BENCH + p, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                           body: JSON.stringify(o || {}) }).then(r => r.json());
+const act = o => post('/act', Object.assign({ id: me }, o)).then(j => { if (!j.ok && !j.busy) say(j.error); poll(); return j; })
+                                                          .catch(() => say('Could not reach the dish.'));
 
 function setOnline(on) {
   online = on;
@@ -184,37 +190,31 @@ function setOnline(on) {
   if (on && !img) {
     img = new Image(); img.alt = 'Live camera view of the cymatics dish'; img.decoding = 'async';
     img.onerror = () => { if (img) { img.remove(); img = null; } };
-    img.src = BENCH + '/stream'; screen.prepend(img);
+    img.src = BENCH + '/stream?t=' + Date.now(); screen.prepend(img);
   }
   if (!on) {
     if (img) { img.src = ''; img.remove(); img = null; }
     drive.hidden = true; leaveBtn.hidden = true; joinBtn.hidden = false;
     $('live-status').textContent = 'The dish is offline right now.';
+    me = null; clearInterval(timer); timer = null;
   }
 }
 
-function connect() {
-  if (ws && ws.readyState <= 1) return;
-  try { ws = new WebSocket(BENCH.replace(/^http/, 'ws') + '/ws'); } catch { return; }
-  ws.onmessage = e => {
-    let m; try { m = JSON.parse(e.data); } catch { return; }
-    if (m.type === 'hello') { me = m.id; setOnline(true); }
-    if (m.type === 'state') render(m);
-  };
-  ws.onclose = () => { me = null; setOnline(false); };
+async function poll() {
+  if (!me) return;
+  try { const s = await get('/state?id=' + me); if (!s.online) return setOnline(false); render(s); }
+  catch { setOnline(false); }
 }
-const send = o => ws && ws.readyState === 1 && ws.send(JSON.stringify(o));
 
 function render(s) {
   const was = lastState && lastState.you.driving; lastState = s;
-  const L = s.limits;
+  const L = s.limits, F = s.finder || {};
   if (+freq.min !== L.freq_min || +freq.max !== L.freq_max) { freq.min = L.freq_min; freq.max = L.freq_max; }
-  $('live-limits').textContent = 'Sounds up to ' + L.max_clip_seconds + ' s and ' + L.max_upload_mb + ' MB. Frequencies ' + L.freq_min + '–' + L.freq_max + ' Hz.';
-  $('live-b0').textContent = s.topology.b0; $('live-b1').textContent = s.topology.b1;
-  $('live-amp').textContent = 'Amplitude: ' + (AMP[s.amplitude.state] || s.amplitude.state);
+  $('live-limits').textContent = 'Frequencies ' + L.freq_min + '–' + L.freq_max + ' Hz. The finder picks the level.';
+  readout.textContent = (F.freq ? (+F.freq).toFixed(1).replace(/\.0$/, '') + ' Hz · ' : '') + (F.locked ? 'pattern held' : F.phase_words || '');
+  $('live-amp').textContent = 'Finder: ' + (F.phase_words || '–');
   const d = s.drive;
-  $('live-drivewhat').textContent = 'Input: ' + (d.mode === 'tone' ? d.freq + ' Hz tone' :
-    d.mode === 'clip' ? '“' + d.clip + '” (' + Math.round((d.clip_progress || 0) * 100) + '%)' : 'silence');
+  $('live-drivewhat').textContent = 'Input: ' + (d.mode === 'tone' ? d.freq + ' Hz tone' : 'silence');
   $('live-viewers').textContent = s.viewers ? s.viewers + (s.viewers === 1 ? ' person' : ' people') + ' watching' : '';
   const you = s.you;
   drive.hidden = !you.driving;
@@ -223,7 +223,7 @@ function render(s) {
   if (you.driving) {
     $('live-title').textContent = 'Your turn';
     $('live-status').textContent = s.turn_left + ' seconds left. Others in line: ' + s.queue + '.';
-    if (!was) { say('You’re driving the dish. Pick a frequency and press Play, or upload a sound.'); playing = false; }
+    if (!was) { say('You’re driving the dish. Pick a frequency and press Play.'); playing = false; }
   } else if (you.position > 0) {
     $('live-title').textContent = 'You’re in line';
     $('live-status').textContent = 'You’re number ' + you.position + '. Turns last ' + L.turn_seconds + ' seconds.';
@@ -236,30 +236,21 @@ function render(s) {
   $('live-play').textContent = playing && d.mode === 'tone' ? 'Playing' : 'Play tone';
 }
 
-freq.oninput = () => { freqv.textContent = (+freq.value).toFixed(1).replace(/\.0$/, ''); if (playing) send({ type: 'tone', freq: +freq.value }); };
-$('live-play').onclick = () => { playing = true; send({ type: 'tone', freq: +freq.value }); say(''); };
-$('live-stop').onclick = () => { playing = false; send({ type: 'stop' }); };
-$('live-end').onclick = () => { playing = false; send({ type: 'leave' }); };
-joinBtn.onclick = () => { send({ type: 'join' }); say(''); };
-leaveBtn.onclick = () => send({ type: 'leave' });
-$('live-file').onchange = async e => {
-  const f = e.target.files[0]; e.target.value = '';
-  if (!f || !me) return;
-  if (f.size > (lastState ? lastState.limits.max_upload_mb : 8) * 1048576) return say('That file is too big.');
-  say('Sending “' + f.name + '” to the dish…'); playing = false;
-  const fd = new FormData(); fd.append('file', f, f.name);
-  try {
-    const r = await fetch(BENCH + '/upload', { method: 'POST', body: fd, headers: { 'X-Visitor': me } });
-    const j = await r.json();
-    say(j.ok ? 'Playing your sound into the dish (' + j.seconds + ' s).' : j.error);
-  } catch { say('Could not reach the dish. Try again.'); }
-};
+let pending = null;
+freq.oninput = () => { freqv.textContent = (+freq.value).toFixed(1).replace(/\.0$/, ''); };
+freq.onchange = () => { if (playing) act({ type: 'tone', freq: +freq.value }); };
+$('live-play').onclick = () => { playing = true; say(''); act({ type: 'tone', freq: +freq.value }); };
+$('live-stop').onclick = () => { playing = false; act({ type: 'stop' }); };
+$('live-end').onclick = () => { playing = false; act({ type: 'leave' }); };
+joinBtn.onclick = () => { say(''); act({ type: 'join' }); };
+leaveBtn.onclick = () => act({ type: 'leave' });
 
 async function probe() {
   if (online) return;
   try {
-    const r = await fetch(BENCH + '/status', { cache: 'no-store' });
-    if (r.ok) connect();
+    const st = await get('/status'); if (!st.ok) return;
+    const h = await post('/hello'); me = h.id; setOnline(true);
+    poll(); timer = setInterval(poll, 1000);
   } catch {}
 }
 if (/YOUR-BENCH/.test(BENCH)) return;              // bench address not set yet: stay offline
