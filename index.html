@@ -200,10 +200,10 @@ function setOnline(on) {
   }
 }
 
-// the picture: three requests in flight, each for a later frame, so the tunnel's delay overlaps
+// the picture: six requests in flight, each for a later frame, so the tunnel's delay overlaps
 let askN = 0, shownN = 0;
 async function frames(gen) {
-  for (let k = 0; k < 3; k++) fetcher(gen);
+  for (let k = 0; k < 6; k++) fetcher(gen);
 }
 async function fetcher(gen) {
   while (gen === frameGen && img) {
