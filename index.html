@@ -162,7 +162,7 @@ $('clear').onclick=()=>{codex.length=0;$('codex').innerHTML='<tr><td class="empt
 </script>
 <script>/* live dish: drives the real bench through dish_live.py */
 (() => {
-const DEFAULT_BENCH = 'https://switches-cole-pursuit-traditional.trycloudflare.com';   // set this to the tunnel address of dish_live.py
+const DEFAULT_BENCH = 'https://phantom-schools-coffee-workstation.trycloudflare.com';   // set this to the tunnel address of dish_live.py
 const q = new URLSearchParams(location.search).get('bench');
 const BENCH = (q && /^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)/.test(q) ? q : DEFAULT_BENCH).replace(/\/$/, '');
 const $ = id => document.getElementById(id);
