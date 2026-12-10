@@ -264,8 +264,8 @@ function draw(art) {
     (art.width - crop) / 2, (art.height - crop) / 2, crop, crop,
     0, 0, diameter, diameter);
 
-  // Feather the outer rim on its own layer so the fabric stays opaque.
-  const fade = ink.createRadialGradient(radius, radius, radius * .76, radius, radius, radius);
+  // Fade the pattern to transparency before the camera's colored dish rim.
+  const fade = ink.createRadialGradient(radius, radius, radius * .72, radius, radius, radius * .83);
   fade.addColorStop(0, 'rgba(0,0,0,1)');
   fade.addColorStop(.25, 'rgba(0,0,0,.88)');
   fade.addColorStop(.5, 'rgba(0,0,0,.5)');
