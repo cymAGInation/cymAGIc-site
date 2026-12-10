@@ -255,16 +255,30 @@ function draw(art) {
   ctx.lineWidth = 3;
   ctx.stroke(new Path2D('M340 96 C358 175 442 175 460 96 M83 286 L185 379 M717 286 L615 379 M233 723 Q400 753 567 723'));
   const diameter = 238;
-  const centerX = 400;
-  const centerY = 365;
+  const radius = diameter / 2;
   const crop = Math.min(art.width, art.height);
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(centerX, centerY, diameter / 2, 0, Math.PI * 2);
-  ctx.clip();
-  ctx.drawImage(art,
+  const print = document.createElement('canvas');
+  print.width = print.height = diameter;
+  const ink = print.getContext('2d');
+  ink.drawImage(art,
     (art.width - crop) / 2, (art.height - crop) / 2, crop, crop,
-    centerX - diameter / 2, centerY - diameter / 2, diameter, diameter);
+    0, 0, diameter, diameter);
+
+  // Feather the outer rim on its own layer so the fabric stays opaque.
+  const fade = ink.createRadialGradient(radius, radius, radius * .76, radius, radius, radius);
+  fade.addColorStop(0, 'rgba(0,0,0,1)');
+  fade.addColorStop(.25, 'rgba(0,0,0,.88)');
+  fade.addColorStop(.5, 'rgba(0,0,0,.5)');
+  fade.addColorStop(.75, 'rgba(0,0,0,.12)');
+  fade.addColorStop(1, 'rgba(0,0,0,0)');
+  ink.globalCompositeOperation = 'destination-in';
+  ink.fillStyle = fade;
+  ink.fillRect(0, 0, diameter, diameter);
+
+  // Screen blending lets black areas disappear into the shirt.
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  ctx.drawImage(print, 400 - radius, 365 - radius);
   ctx.restore();
 }
 
