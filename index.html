@@ -254,10 +254,18 @@ function draw(art) {
   ctx.strokeStyle = '#555760';
   ctx.lineWidth = 3;
   ctx.stroke(new Path2D('M340 96 C358 175 442 175 460 96 M83 286 L185 379 M717 286 L615 379 M233 723 Q400 753 567 723'));
-  const w = art.width;
-  const h = art.height;
-  const scale = 238 / Math.max(w, h);
-  ctx.drawImage(art, 400 - w * scale / 2, 365 - h * scale / 2, w * scale, h * scale);
+  const diameter = 238;
+  const centerX = 400;
+  const centerY = 365;
+  const crop = Math.min(art.width, art.height);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(centerX, centerY, diameter / 2, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.drawImage(art,
+    (art.width - crop) / 2, (art.height - crop) / 2, crop, crop,
+    centerX - diameter / 2, centerY - diameter / 2, diameter, diameter);
+  ctx.restore();
 }
 
 
