@@ -7,6 +7,51 @@
   const tau = 2 * Math.PI, buildTime = 16;
   let ctx, source, bands, worker, run, animation, request = 0;
   let waveform = new Float32Array(512), periodic;
+  let turn = null, sending = false;
+  const send = get('send'), message = get('message');
+
+  function showTurn() {
+    get('live').hidden = !turn;
+    if (!turn) return;
+    const {freq_min, freq_max} = turn.limits;
+    const f = hz.valueAsNumber;
+    const inRange = hz.validity.valid && f >= freq_min && f <= freq_max;
+    send.disabled = sending || !bands || !turn.enabled || !inRange;
+    if (!turn.enabled) message.textContent = 'The bench needs the fractal tone update.';
+    else if (!inRange) message.textContent = 'Set pitch to ' + freq_min + '–' + freq_max + ' Hz for the dish.';
+    else if (!message.textContent) message.textContent = 'Only the pitch and harmonic pattern go to the dish. The Finder controls amplitude.';
+  }
+
+  get('card').addEventListener('dish-turn', event => {
+    if (turn?.enabled !== event.detail?.enabled || !event.detail) message.textContent = '';
+    turn = event.detail;
+    showTurn();
+  });
+
+  function dishCommand(command) {
+    sending = true;
+    message.textContent = 'Sending…';
+    showTurn();
+    const done = text => {
+      sending = false;
+      message.textContent = text;
+      showTurn();
+    };
+    get('card').dispatchEvent(new CustomEvent('dish-command', {detail:{command, done}}));
+  }
+
+  send.onclick = () => {
+    if (!turn?.enabled || !bands || send.disabled) return;
+    // Preserve both phase and magnitude. The Finder normalizes the reconstructed cycle.
+    const bytes = new Uint8Array(64 * 8);
+    const view = new DataView(bytes.buffer);
+    for (let k = 1; k <= 64; k++) {
+      view.setFloat32((k - 1) * 8, bands.real[k], true);
+      view.setFloat32((k - 1) * 8 + 4, bands.imag[k], true);
+    }
+    dishCommand({type:'fractal', freq:hz.valueAsNumber, wave:btoa(String.fromCharCode(...bytes))});
+  };
+  get('stop').onclick = () => dishCommand({type:'stop'});
 
   function draw(time = 0, samples = waveform) {
     pen.clearRect(0, 0, canvas.width, canvas.height);
@@ -44,6 +89,8 @@
   }
 
   function tune() {
+    message.textContent = '';
+    showTurn();
     const f = hz.valueAsNumber;
     const valid = hz.validity.valid && Number.isFinite(f);
     get('period').textContent = valid ? (1000 / f).toFixed(2) + ' ms per cycle' : 'Enter 5–500 Hz';
@@ -127,6 +174,8 @@
     const id = ++request;
     worker?.terminate();
     bands = source = null;
+    message.textContent = '';
+    showTurn();
     waveform.fill(0);
     stop();
     status.textContent = 'Reading ' + clip.name + '…';

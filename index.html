@@ -84,6 +84,11 @@
   <div class="row"><button type="button" id="grain-play" class="primary" disabled>Hear tone</button>
     <button type="button" id="grain-echo" class="ghost" disabled>Echo into tone</button></div>
   <p class="meta" role="status" id="grain-status">Choose a sound to begin.</p>
+  <div id="grain-live" hidden>
+    <div class="row"><button type="button" class="primary" id="grain-send" disabled>Play on dish</button>
+      <button type="button" class="ghost" id="grain-stop">Stop dish</button></div>
+    <p class="meta" id="grain-message" role="status"></p>
+  </div>
 </div></div></div>
 <div id="live-art-tools">
   <button id="live-save-image" class="ghost" type="button" disabled="">Save image</button>
@@ -254,12 +259,27 @@ const upload = $('live-file') && $('live-file').closest('.filebtn');
 if (upload) upload.hidden = true;
 let me = null, online = false, img = null, lastState = null, playing = false, timer = null, misses = 0, frameN = 0, frameGen = 0;
 const say = t => { note.textContent = t || ''; };
+const grainCard = $('grain-card');
+function syncGrainTurn(s) {
+  if (!grainCard) return;
+  grainCard.dispatchEvent(new CustomEvent('dish-turn', {
+    detail: s?.you.driving ? {enabled:s.fractal, limits:s.limits} : null
+  }));
+}
 
 const get = p => fetch(BENCH + p, { cache: 'no-store' }).then(r => r.json());
 const post = (p, o) => fetch(BENCH + p, { method: 'POST', headers: { 'Content-Type': 'application/json' },
                                            body: JSON.stringify(o || {}) }).then(r => r.json());
 const act = o => post('/act', Object.assign({ id: me }, o)).then(j => { if (!j.ok && !j.busy) say(j.error); poll(); return j; })
                                                           .catch(() => say('Could not reach the dish.'));
+grainCard?.addEventListener('dish-command', async event => {
+  const {command, done} = event.detail;
+  if (!online || !lastState?.you.driving) return done('Your turn is over.');
+  playing = false;
+  const result = await act(command);
+  if (!result?.ok) return done(result?.error || 'Could not reach the dish.');
+  done(command.type === 'stop' ? 'Stop sent to the Finder.' : command.freq + ' Hz fractal tone sent to the Finder.');
+});
 
 function setOnline(on) {
   online = on;
@@ -272,6 +292,7 @@ function setOnline(on) {
     screen.prepend(img); frames(++frameGen);
   }
   if (!on) {
+    syncGrainTurn(null);
     frameGen++;
     stopHD();
     hud.hidden = true;
@@ -544,7 +565,7 @@ function hudRender(s) {
   $('hud-amp').parentNode.title = 'drive level ' + amp.toFixed(3);
   const def = F.definition == null ? 0 : +F.definition;
   $('hud-def').style.width = Math.max(0, Math.min(100, def * 100)) + '%';
-  $('hud-in').textContent = (d.mode === 'tone' ? d.freq + ' Hz TONE' : 'SILENCE') + ' · ' + (s.viewers || 0) + ' WATCHING';
+  $('hud-in').textContent = driveLabel(d).toUpperCase() + ' · ' + (s.viewers || 0) + ' WATCHING';
   $('hud-ln').textContent = rtt + ' MS' + (video && vfps ? ' · ' + vfps + ' FPS' : '');
   $('hud-src').textContent = video && video.videoWidth ? 'HD ' + video.videoHeight + 'P' : 'STILLS';
 }
@@ -561,7 +582,13 @@ async function poll() {
   } catch { if (++misses >= 3) setOnline(false); }   // one slow reply is not "offline"
 }
 
+function driveLabel(d) {
+  if (d.mode === 'fractal') return d.freq + ' Hz fractal tone' + (d.fractal_active ? '' : ' requested');
+  return d.mode === 'tone' ? d.freq + ' Hz tone' : 'silence';
+}
+
 function render(s) {
+  syncGrainTurn(s);
   hudRender(s);
   const was = lastState && lastState.you.driving; lastState = s;
   const L = s.limits, F = s.finder || {};
@@ -570,7 +597,7 @@ function render(s) {
   readout.textContent = (F.freq ? (+F.freq).toFixed(1).replace(/\.0$/, '') + ' Hz · ' : '') + (F.locked ? 'pattern held' : F.phase_words || '');
   $('live-amp').textContent = 'Finder: ' + (F.phase_words || '–');
   const d = s.drive;
-  $('live-drivewhat').textContent = 'Input: ' + (d.mode === 'tone' ? d.freq + ' Hz tone' : 'silence');
+  $('live-drivewhat').textContent = 'Input: ' + driveLabel(d);
   $('live-viewers').textContent = s.viewers ? s.viewers + (s.viewers === 1 ? ' person' : ' people') + ' watching' : '';
   const you = s.you;
   drive.hidden = !you.driving;
@@ -579,7 +606,7 @@ function render(s) {
   if (you.driving) {
     $('live-title').textContent = 'Your turn';
     $('live-status').textContent = s.turn_left + ' seconds left. Others in line: ' + s.queue + '.';
-    if (!was) { say('You’re driving the dish. Pick a frequency and press Play.'); playing = false; }
+    if (!was) { say('Play a simple tone above or choose a recording below and press Play on dish.'); playing = false; }
   } else if (you.position > 0) {
     $('live-title').textContent = 'You’re in line';
     $('live-status').textContent = 'You’re number ' + you.position + '. Turns last ' + L.turn_seconds + ' seconds.';
