@@ -10,12 +10,15 @@
   let turn = null, sending = false;
   const send = get('send'), message = get('message');
 
+  // Zero is an idle setting, never an oscillator or dish frequency.
+  const hasPitch = () => hz.validity.valid && hz.valueAsNumber >= 5;
+
   function showTurn() {
     get('live').hidden = !turn;
     if (!turn) return;
     const {freq_min, freq_max} = turn.limits;
     const f = hz.valueAsNumber;
-    const inRange = hz.validity.valid && f >= freq_min && f <= freq_max;
+    const inRange = hasPitch() && f >= freq_min && f <= freq_max;
     send.disabled = sending || !bands || !turn.enabled || !inRange;
     if (!turn.enabled) message.textContent = 'The bench needs the fractal tone update.';
     else if (!inRange) message.textContent = 'Set pitch to ' + freq_min + '–' + freq_max + ' Hz for the dish.';
@@ -92,12 +95,14 @@
     message.textContent = '';
     showTurn();
     const f = hz.valueAsNumber;
-    const valid = hz.validity.valid && Number.isFinite(f);
+    const valid = hasPitch();
     get('period').textContent = valid ? (1000 / f).toFixed(2) + ' ms per cycle' : 'Enter 5–500 Hz';
-    if (!valid) return;
-    slider.value = f;
+    if (hz.validity.valid) slider.value = f;
+    if (run && f === 0) stop();
+    if (!run) play.disabled = echo.disabled = !bands || !valid;
+    if (!valid && run) return;
     if (!bands) return;
-    const limit = Math.min(64, Math.floor(.47 * ctx.sampleRate / f));
+    const limit = valid ? Math.min(64, Math.floor(.47 * ctx.sampleRate / f)) : 64;
     const real = bands.real.slice(0, limit + 1), imag = bands.imag.slice(0, limit + 1);
     waveform.fill(0);
     for (let j = 0; j < 512; j++) {
@@ -132,7 +137,7 @@
       run = null;
     }
     play.textContent = 'Hear tone';
-    echo.disabled = play.disabled = !bands;
+    echo.disabled = play.disabled = !bands || !hasPitch();
     if (bands) status.textContent = 'Ready · 4 grain sizes · up to 64 harmonics';
     draw();
   }
@@ -256,13 +261,13 @@
 
   async function start(transition) {
     if (run) { stop(); return; }
-    if (!bands || !hz.reportValidity()) return;
+    if (!bands || !hasPitch()) return;
     tune();
     const id = request;
     play.disabled = echo.disabled = true;
     try {
       await ctx.resume();
-      if (id !== request) return;
+      if (id !== request || !hasPitch() || run) return;
       const bus = ctx.createGain(), tone = ctx.createOscillator(), gain = ctx.createGain();
       const meter = ctx.createAnalyser();
       meter.fftSize = 32768;
