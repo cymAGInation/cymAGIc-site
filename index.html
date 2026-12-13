@@ -298,7 +298,7 @@ function makePrintArtwork(art) {
   return print;
 }
 
-function draw(print) {
+function draw(print, canvas = $('shirt-preview'), ctx = canvas.getContext('2d')) {
   ctx.fillStyle = '#e5ebe8';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   const fabric = ctx.createLinearGradient(185, 180, 620, 710);
@@ -321,6 +321,78 @@ function draw(print) {
 }
 
 
+// GF custom shirt begin
+{
+// Mounted inside the live dish closure. Checkout stays hidden until the backend is active.
+const shirtService = 'https://cymagic-shirts.cymagic-shirts.workers.dev';
+const custom = document.createElement('section');
+custom.hidden = true;
+custom.innerHTML = `<h3>Make my Galaxy Frog shirt</h3>
+<p>Capture a fresh frame from the live dish. Check the pattern below before you order.</p>
+<button type="button" class="ghost" id="gf-freeze">Capture my design</button>
+<p id="gf-note" role="status"></p>
+<div id="gf-order" hidden>
+<canvas width="800" height="850" style="width:min(100%,340px);height:auto" aria-label="Your captured design on a black tee"></canvas>
+<p>Black unisex tee · Front print · $19.99 USD + $3.99 US shipping</p>
+<label>Size <select id="gf-size" style="padding:.6em;font:inherit"><option value="">Choose size</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>2XL</option></select></label>
+<button type="button" id="gf-buy" disabled>Checkout with Galaxy Frog</button>
+<p>Preview shown for placement. Confirm price and shipping at checkout.</p></div>`;
+$('live-art-tools').after(custom);
+const freeze=$('gf-freeze'), note=$('gf-note'), size=$('gf-size'), buy=$('gf-buy'), orderPanel=$('gf-order');
+let design=null;
+async function shirtRequest(path,data){
+  const res=await fetch(shirtService+path,{method:'POST',body:typeof data==='string'?data:JSON.stringify(data),signal:AbortSignal.timeout(15000)});
+  if(!res.ok) throw Error('Unavailable');
+  return res.json();
+}
+fetch(shirtService+'/status',{cache:'no-store'}).then(r=>r.json()).then(s=>{
+  if(s.live===true) {
+    custom.hidden=false;
+    function syncButton(){
+      if(design||orderPanel.hidden===false)return;
+      freeze.disabled=!online||!liveFrame;
+      note.textContent=freeze.disabled?'Capture opens when the dish is live.':'';
+    }
+    syncButton();
+    new MutationObserver(()=>{if(!design&&orderPanel.hidden&&freeze.disabled!==(!online||!liveFrame)&&freeze.textContent!=='Capturing…')syncButton()}).observe(saveImage,{attributes:true,attributeFilter:['disabled']});
+  }
+}).catch(()=>{});
+freeze.onclick=async()=>{
+  if(!liveFrame || !online){note.textContent='Wait for the live camera to connect.';return;}
+  freeze.disabled=true;freeze.textContent='Capturing…';buy.disabled=true;orderPanel.hidden=true;design=null;
+  note.textContent='Capturing the live dish…';
+  try{
+    const frame=await fetch(BENCH+'/shirt.png',{cache:'no-store',signal:AbortSignal.timeout(12000)});
+    if(!frame.ok)throw Error('Camera unavailable');
+    const response=await fetch(shirtService+'/capture',{method:'POST',headers:{'Content-Type':'text/plain'},body:await frame.arrayBuffer()});
+    if(!response.ok)throw Error('Cannot save frame');
+    const {id}=await response.json();
+    if(!/^[a-f0-9]{64}$/.test(id))throw Error('Invalid capture');
+    const photo=new Image();photo.crossOrigin='anonymous';
+    photo.src=shirtService+'/art/'+id+'.png';
+    await photo.decode();
+    const preview=orderPanel.querySelector('canvas');
+    draw(photo,preview,preview.getContext('2d'));
+    design=id;orderPanel.hidden=false;buy.disabled=!size.value;
+    note.textContent='Design '+id.slice(0,10)+' · This pattern is frozen for your shirt.';
+    freeze.textContent='Capture a different pattern';
+  }catch{note.textContent='Could not capture a print-quality frame. Try again when the HD camera is ready.';}
+  finally{freeze.disabled=false;if(!design)freeze.textContent='Capture my design';}
+};
+size.onchange=()=>{buy.disabled=!design||!size.value;};
+buy.onclick=async()=>{
+  if(!design||!size.value)return;
+  freeze.disabled=buy.disabled=size.disabled=true;
+  try{
+    const {url}=await shirtRequest('/checkout',{id:design,size:size.value});
+    const dest=new URL(url);
+    if(dest.origin!=='https://galaxyfrog.org'||!/^\/cart\/\d+:1$/.test(dest.pathname))throw Error('Invalid checkout');
+    location.assign(dest.href);
+  }catch{note.textContent='Checkout is unavailable. Your preview is still here.';}
+  finally{freeze.disabled=size.disabled=buy.disabled=false;}
+};
+}
+// GF custom shirt end
 function downloadImage(blob, filename) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
