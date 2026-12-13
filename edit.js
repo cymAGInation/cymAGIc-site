@@ -157,9 +157,22 @@ function mapPage() {
     if (src.tagName !== el.tagName || norm(src.textContent) !== norm(el.textContent)) { stale++; continue; }
     el.setAttribute('data-ed', ''); el.contentEditable = 'true'; el.spellcheck = true; ok++;
   }
+  // Button labels: plain-text buttons whose words are in the file (not written by the page's script).
+  for (const el of document.body.querySelectorAll('button')) {
+    if (el.hasAttribute('data-ed') || el.closest('[data-cyed]') || el.children.length || !norm(el.textContent)) continue;
+    const src = byPath(srcDoc, paths.get(el) || []);
+    if (!src || src.tagName !== 'BUTTON' || norm(src.textContent) !== norm(el.textContent)) continue;
+    el.setAttribute('data-ed', ''); el.contentEditable = 'true'; el.spellcheck = true; ok++;
+    unlockButton(el);
+  }
   sectionsOk = sections(document.body).length === sections(srcDoc.body).length;
   return { ok, stale };
 }
+
+// A disabled button can't be clicked into, so while editing it is enabled on screen only
+// (the file keeps its disabled, since only the words are written back).
+const btnWatch = new MutationObserver(ms => { for (const m of ms) if (m.target.disabled && m.target.hasAttribute('data-ed')) m.target.disabled = false; });
+function unlockButton(b) { b.disabled = false; btnWatch.observe(b, { attributes: true, attributeFilter: ['disabled'] }); }
 
 async function start() {
   say('Loading the page…'); refresh();
@@ -192,6 +205,12 @@ document.addEventListener('input', e => {
 document.addEventListener('keydown', e => {
   const ed = e.target.closest && e.target.closest('[data-ed]');
   if (!ed) return;
+  if (ed.tagName === 'BUTTON') {                          // a button would press itself on Space/Enter
+    if (e.key === ' ') { e.preventDefault(); document.execCommand('insertText', false, ' '); }
+    if (e.key === 'Enter') { e.preventDefault(); ed.blur(); }
+    if (e.key === 'Escape') ed.blur();
+    return;
+  }
   if (e.key === 'Enter') { e.preventDefault(); document.execCommand('insertLineBreak'); }
   if (e.key === 'Escape') { e.target.blur(); }
 }, true);
