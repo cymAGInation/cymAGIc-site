@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Shirt preview · cymAGIc</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;500;800&amp;family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&amp;display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f9f7;color:#16215c;font:16px/1.55 Literata,Georgia,serif}
+header,main{width:min(1040px,90%);margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;padding:26px 0;border-bottom:1px solid #c9d3d6;font:500 14px Unbounded,sans-serif}
+header strong{font-size:21px}a{color:inherit}header a{text-decoration:none}
+main{display:grid;grid-template-columns:1.2fr 1fr;gap:7%;align-items:center;padding:5vh 0}
+figure{margin:0;background:#e5ebe8;border-radius:24px;overflow:hidden}
+canvas,img{display:block;width:100%;height:auto}
+[hidden]{display:none!important}
+h1{font:500 clamp(26px,3vw,40px)/1.2 Unbounded,sans-serif;letter-spacing:-.04em;margin:0}
+#note,small{font:15px/1.5 system-ui,sans-serif;color:#49547b;display:block}
+#note{margin:16px 0}
+button,select,#buy{font:500 14px Unbounded,sans-serif;border:1px solid #bcc7cd;border-radius:28px;padding:14px 18px;color:inherit;background:transparent;cursor:pointer}
+button:disabled,select:disabled,#buy:not([href]){opacity:.5;cursor:default}
+#buy{background:#16215c;color:white;display:block;text-align:center;text-decoration:none;margin:15px 0}
+label,select{display:block;width:100%;margin-top:8px}
+section{padding:22px 0}footer{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+@media(max-width:740px){main{display:block;padding:18px 0}figure{max-width:360px;margin:auto}header{padding:18px 0}footer button{font-size:12px}}
+</style>
+<header><strong>cymAGIc</strong><a href="https://galaxyfrog.org/">Galaxy Frog ↗</a></header>
+<main>
+<div>
+<figure><img src="shirt-example.png" alt="Example black shirt with a cymatic pattern" width="800" height="850">
+<canvas id="shirt-preview" width="800" height="850" aria-label="Your captured dish pattern on a black shirt" hidden></canvas></figure>
+<footer><button id="capture" disabled>Capture again</button><button id="save" disabled>Save preview</button></footer>
+</div>
+<section>
+<h1>Custom cymAGIc tee</h1>
+<p>Black unisex Gildan Softstyle 64000 · Front print</p>
+<p><strong>$19.99</strong> + $3.99 US shipping</p>
+<p id="note" role="status">Showing an example while the camera connects…</p>
+<label>Size<select id="size" disabled><option value="">Choose size</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>2XL</option></select></label>
+<a id="buy" target="_blank" rel="noopener noreferrer" aria-disabled="true">Checkout ↗</a>
+<small>Checkout shows an example shirt. Match the design code above with the one at checkout. Your captured pattern will be printed.</small>
+</section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const shirt = new Path2D('M278 119 L340 96 Q400 129 460 96 L522 119 L599 151 L725 295 L617 394 L552 325 L571 739 Q400 768 229 739 L248 325 L183 394 L75 295 L201 151 Z');
+
+function draw(print, canvas = $('shirt-preview'), ctx = canvas.getContext('2d')) {
+  ctx.fillStyle = '#e5ebe8';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const fabric = ctx.createLinearGradient(185, 180, 620, 710);
+  fabric.addColorStop(0, '#383a42');
+  fabric.addColorStop(.55, '#171920');
+  fabric.addColorStop(1, '#25272f');
+  ctx.save();
+  ctx.shadowColor = '#18203255';
+  ctx.shadowBlur = 36;
+  ctx.shadowOffsetY = 18;
+  ctx.fillStyle = fabric;
+  ctx.fill(shirt);
+  ctx.restore();
+
+  ctx.strokeStyle = '#555760';
+  ctx.lineWidth = 3;
+  ctx.stroke(new Path2D('M340 96 C358 175 442 175 460 96 M83 286 L185 379 M717 286 L615 379 M233 723 Q400 753 567 723'));
+  const diameter = 238;
+  ctx.drawImage(print, 400 - diameter / 2, 365 - diameter / 2, diameter, diameter);
+}
+
+
+
+const service = 'https://cymagic-shirts.cymagic-shirts.workers.dev';
+const params = new URLSearchParams(location.hash.slice(1));
+const bench = params.get('bench');
+const capture = $('capture'), size = $('size'), buy = $('buy'), note = $('note'), save = $('save');
+let design, version = 0;
+function resetLink(){
+  version++;
+  buy.removeAttribute('href');
+  buy.setAttribute('aria-disabled','true');
+}
+async function read(url, options={}){
+  const response = await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(15000),...options});
+  if(!response.ok) throw Error('Unavailable');
+  return response;
+}
+async function show(id){
+  if(!/^[a-f0-9]{64}$/.test(id)) throw Error('Invalid design');
+  const photo = new Image();
+  photo.crossOrigin = 'anonymous';
+  photo.src = service + '/art/' + id + '.png';
+  await photo.decode();
+  draw(photo);
+  document.querySelector('img').hidden = true;
+  $('shirt-preview').hidden = false;
+  design = id;
+  history.replaceState(null,'','#'+new URLSearchParams({bench,id}));
+  note.textContent = 'Design ' + id.slice(0,10) + ' · Captured from the live dish';
+}
+async function load(id){
+  resetLink();
+  capture.disabled = save.disabled = size.disabled = true;
+  size.value = '';
+  note.textContent = id ? 'Loading your pattern…' : 'Capturing the live dish…';
+  try {
+    if(!id){
+      if(!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(bench)) throw Error('Invalid camera');
+      const frame = await read(bench + '/shirt.png');
+      const response = await read(service+'/capture',{method:'POST',headers:{'Content-Type':'text/plain'},body:await frame.arrayBuffer()});
+      id = (await response.json()).id;
+    }
+    await show(id);
+  } catch {
+    note.textContent = design ? 'Capture failed. Still using design '+design.slice(0,10)+'.' :
+      'Example only. Return to the live dish and try again when the HD camera is ready.';
+  } finally {
+    capture.disabled = false;
+    save.disabled = size.disabled = !design;
+  }
+}
+capture.onclick = () => load();
+save.onclick = () => {
+  const link = document.createElement('a');
+  link.download = 'cymagic-'+design.slice(0,10)+'.png';
+  link.href = $('shirt-preview').toDataURL();
+  link.click();
+};
+size.onchange = async () => {
+  resetLink();
+  if(!design) return;
+  const token = version, code = 'Design ' + design.slice(0,10);
+  note.textContent = code;
+  if(!size.value) return;
+  note.textContent = code + ' · Preparing checkout…';
+  try {
+    const response = await read(service+'/checkout',{method:'POST',body:JSON.stringify({id:design,size:size.value})});
+    const dest = new URL((await response.json()).url);
+    if(token !== version) return;
+    if(dest.origin!=='https://galaxyfrog.org'||!/^\/cart\/\d+:1$/.test(dest.pathname)||!dest.searchParams.has('properties')) throw Error('Invalid checkout');
+    buy.href = dest.href;
+    buy.removeAttribute('aria-disabled');
+    note.textContent = code + ' · Size ' + size.value;
+  } catch {
+    if(token === version) note.textContent = code + ' · Checkout unavailable. Select your size again to retry.';
+  }
+};
+load(params.get('id'));
+</script>
+</html>
