@@ -150,7 +150,16 @@ function buttonText(ed) {
     isComponent: el => el.tagName === 'BUTTON' && !el.children.length && el.textContent.trim() ? { type: 'button-text' } : false,
     model: { defaults: { tagName: 'button' } },
     view: {
-      onRender() { this.el.disabled = false; },
+      onRender() {
+        this.el.disabled = false;
+        // A button eats the space bar (it means "press"), so put the space in by hand while editing.
+        this.el.addEventListener('keydown', e => {
+          if (e.key !== ' ' || !this.el.isContentEditable) return;
+          e.preventDefault();
+          this.el.ownerDocument.execCommand('insertText', false, ' ');
+        });
+        this.el.addEventListener('keyup', e => { if (e.key === ' ' && this.el.isContentEditable) e.preventDefault(); });
+      },
       updateAttributes(...a) { text.view.prototype.updateAttributes.apply(this, a); this.el.disabled = false; },
     },
   });
