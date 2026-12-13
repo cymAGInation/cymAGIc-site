@@ -327,13 +327,15 @@ function draw(print, canvas = $('shirt-preview'), ctx = canvas.getContext('2d'))
 const shirtService = 'https://cymagic-shirts.cymagic-shirts.workers.dev';
 const custom = document.createElement('section');
 custom.hidden = true;
+custom.id='gf-shirt-panel';
+custom.style.cssText='margin:1rem 0;max-width:34rem;padding:1rem;border:1px solid currentColor;border-radius:16px';
 custom.innerHTML = `<h3>Make my Galaxy Frog shirt</h3>
-<p>Capture a fresh frame from the live dish. Check the pattern below before you order.</p>
+<p>Black unisex tee · $19.99 + $3.99 US shipping</p>
 <button type="button" class="ghost" id="gf-freeze">Capture my design</button>
 <p id="gf-note" role="status"></p>
 <div id="gf-order" hidden>
 <canvas width="800" height="850" style="width:min(100%,340px);height:auto" aria-label="Your captured design on a black tee"></canvas>
-<p>Black unisex tee · Front print · $19.99 USD + $3.99 US shipping</p>
+<p>Gildan Softstyle 64000 · Front print</p>
 <label>Size <select id="gf-size" style="padding:.6em;font:inherit"><option value="">Choose size</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>2XL</option></select></label>
 <button type="button" id="gf-buy" disabled>Checkout with Galaxy Frog</button>
 <p>Preview shown for placement. Confirm price and shipping at checkout.</p></div>`;
@@ -348,9 +350,18 @@ async function shirtRequest(path,data){
 fetch(shirtService+'/status',{cache:'no-store'}).then(r=>r.json()).then(s=>{
   if(s.live===true) {
     custom.hidden=false;
+    artToggle.setAttribute('aria-controls',custom.id);
+    artToggle.setAttribute('aria-expanded','true');
+    artToggle.onclick=()=>{
+      if(!freeze.disabled)freeze.click();
+      custom.scrollIntoView({block:'nearest',behavior:'smooth'});
+    };
+    artPanel.hidden=true;
+    shirtPrintify.hidden=true;
     function syncButton(){
       if(design||orderPanel.hidden===false)return;
       freeze.disabled=!online||!liveFrame;
+      freeze.hidden=true;
       note.textContent=freeze.disabled?'Capture opens when the dish is live.':'';
     }
     syncButton();
@@ -359,7 +370,7 @@ fetch(shirtService+'/status',{cache:'no-store'}).then(r=>r.json()).then(s=>{
 }).catch(()=>{});
 freeze.onclick=async()=>{
   if(!liveFrame || !online){note.textContent='Wait for the live camera to connect.';return;}
-  freeze.disabled=true;freeze.textContent='Capturing…';buy.disabled=true;orderPanel.hidden=true;design=null;
+  freeze.disabled=true;freeze.textContent='Capturing…';buy.disabled=true;
   note.textContent='Capturing the live dish…';
   try{
     const frame=await fetch(BENCH+'/shirt.png',{cache:'no-store',signal:AbortSignal.timeout(12000)});
@@ -373,15 +384,16 @@ freeze.onclick=async()=>{
     await photo.decode();
     const preview=orderPanel.querySelector('canvas');
     draw(photo,preview,preview.getContext('2d'));
-    design=id;orderPanel.hidden=false;buy.disabled=!size.value;
+    design=id;orderPanel.hidden=false;freeze.hidden=false;buy.disabled=!size.value;
     note.textContent='Design '+id.slice(0,10)+' · This pattern is frozen for your shirt.';
     freeze.textContent='Capture a different pattern';
-  }catch{note.textContent='Could not capture a print-quality frame. Try again when the HD camera is ready.';}
-  finally{freeze.disabled=false;if(!design)freeze.textContent='Capture my design';}
+    orderPanel.scrollIntoView({block:'nearest',behavior:'smooth'});
+  }catch{note.textContent=design?'Your previous design is still selected. Try again for a new capture.':'Could not capture a print-quality frame. Try again when the HD camera is ready.';}
+  finally{freeze.disabled=false;buy.disabled=!design||!size.value;freeze.textContent=design?'Capture a different pattern':'Capture my design';}
 };
 size.onchange=()=>{buy.disabled=!design||!size.value;};
 buy.onclick=async()=>{
-  if(!design||!size.value)return;
+  if(!design||!size.value||freeze.disabled)return;
   freeze.disabled=buy.disabled=size.disabled=true;
   try{
     const {url}=await shirtRequest('/checkout',{id:design,size:size.value});
