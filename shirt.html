@@ -15,7 +15,7 @@ header,main{width:min(1040px,90%);margin:auto}
 header{display:flex;align-items:center;justify-content:space-between;padding:26px 0;border-bottom:1px solid #c9d3d6;font:500 14px Unbounded,sans-serif}
 header strong{font-size:21px}a{color:inherit}header a{text-decoration:none}
 main{display:grid;grid-template-columns:1.2fr 1fr;gap:7%;align-items:center;padding:5vh 0}
-figure{margin:0;background:#e5ebe8;border-radius:24px;overflow:hidden}
+figure{margin:0;background:#121214;border-radius:24px;overflow:hidden;aspect-ratio:1}
 canvas,img{display:block;width:100%;height:auto}
 [hidden]{display:none!important}
 h1{font:500 clamp(26px,3vw,40px)/1.2 Unbounded,sans-serif;letter-spacing:-.04em;margin:0}
@@ -31,47 +31,28 @@ section{padding:22px 0}footer{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
 <header><strong>cymAGIc</strong><a href="https://galaxyfrog.org/">Galaxy Frog ↗</a></header>
 <main>
 <div>
-<figure><img src="shirt-example.png" alt="Example black shirt with a cymatic pattern" width="800" height="850">
-<canvas id="shirt-preview" width="800" height="850" aria-label="Your captured dish pattern on a black shirt" hidden></canvas></figure>
+<figure><img src="print-example.png" alt="Example cymatic pattern as printed on the black shirt" width="1200" height="1200">
+<canvas id="shirt-preview" width="1200" height="1200" aria-label="Your captured dish pattern as it will be printed" hidden></canvas></figure>
 <footer><button id="capture" disabled>Capture again</button><button id="save" disabled>Save preview</button></footer>
 </div>
 <section>
 <h1>Custom cymAGIc tee</h1>
 <p>Black unisex Gildan Softstyle 64000 · Front print</p>
 <p><strong>$19.99</strong> + $3.99 US shipping</p>
-<p id="note" role="status">Showing an example while the camera connects…</p>
+<p id="note" role="status">Showing an example pattern while the camera connects…</p>
 <label>Size<select id="size" disabled><option value="">Choose size</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>2XL</option></select></label>
 <a id="buy" target="_blank" rel="noopener noreferrer" aria-disabled="true">Checkout ↗</a>
-<small>Checkout shows an example shirt. Match the design code above with the one at checkout. Your captured pattern will be printed.</small>
+<small>Checkout shows an example pattern. Match the design code above with the one at checkout. Your captured pattern will be printed.</small>
 </section>
 </main>
 <script>
 const $ = id => document.getElementById(id);
-const shirt = new Path2D('M278 119 L340 96 Q400 129 460 96 L522 119 L599 151 L725 295 L617 394 L552 325 L571 739 Q400 768 229 739 L248 325 L183 394 L75 295 L201 151 Z');
-
 function draw(print, canvas = $('shirt-preview'), ctx = canvas.getContext('2d')) {
-  ctx.fillStyle = '#e5ebe8';
+  ctx.fillStyle = '#121214';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  const fabric = ctx.createLinearGradient(185, 180, 620, 710);
-  fabric.addColorStop(0, '#383a42');
-  fabric.addColorStop(.55, '#171920');
-  fabric.addColorStop(1, '#25272f');
-  ctx.save();
-  ctx.shadowColor = '#18203255';
-  ctx.shadowBlur = 36;
-  ctx.shadowOffsetY = 18;
-  ctx.fillStyle = fabric;
-  ctx.fill(shirt);
-  ctx.restore();
-
-  ctx.strokeStyle = '#555760';
-  ctx.lineWidth = 3;
-  ctx.stroke(new Path2D('M340 96 C358 175 442 175 460 96 M83 286 L185 379 M717 286 L615 379 M233 723 Q400 753 567 723'));
-  const diameter = 238;
-  ctx.drawImage(print, 400 - diameter / 2, 365 - diameter / 2, diameter, diameter);
+  const size = canvas.width * .9;
+  ctx.drawImage(print, (canvas.width - size) / 2, (canvas.height - size) / 2, size, size);
 }
-
-
 
 const service = 'https://cymagic-shirts.cymagic-shirts.workers.dev';
 const params = new URLSearchParams(location.hash.slice(1));
