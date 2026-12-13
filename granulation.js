@@ -4,7 +4,8 @@
   const file = get('file'), play = get('play'), echo = get('echo');
   const hz = get('hz'), slider = get('slide'), status = get('status');
   const canvas = get('scope'), pen = canvas.getContext('2d');
-  const tau = 2 * Math.PI, buildTime = 16;
+  const tau = 2 * Math.PI, orbit = 3.2, spacing = .46;
+  const duration = get('duration');
   let ctx, source, bands, worker, run, animation, request = 0;
   let waveform = new Float32Array(512), periodic;
   let turn = null, sending = false;
@@ -83,12 +84,20 @@
       pen.stroke();
     }
     if (!bands) return;
-    const phase = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : time / 3 % 1;
-    const radius = 103 + 35 * samples[Math.floor(phase * 512)];
-    pen.beginPath();
-    pen.arc(148 + radius * Math.sin(tau * phase), 152 - radius * Math.cos(tau * phase), 8, 0, tau);
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const progress = run?.build ? Math.min(1, time / run.length) : 0;
     pen.fillStyle = '#ff8dcc';
-    pen.fill();
+    for (let i = 0; i <= 8; i++) {
+      const lag = spacing * i;
+      if (i && time < run?.length * .1 + lag) continue;
+      const angle = tau * ((reduced ? 0 : time) - lag) / orbit;
+      pen.globalAlpha = i ? Math.min(1, Math.max(0, (progress - .1 - lag / run.length) / .19)) * .83 ** i : 1;
+      pen.beginPath();
+      pen.arc(148 + 137 * Math.sin(angle), 152 - 137 * Math.cos(angle), i ? 5 : 8, 0, tau);
+      pen.fill();
+      if (!run?.build) break;
+    }
+    pen.globalAlpha = 1;
   }
 
   function tune() {
@@ -131,11 +140,13 @@
     cancelAnimationFrame(animation);
     if (run) {
       const {bus, voices} = run;
+      clearTimeout(run.timer);
       bus.gain.setTargetAtTime(0, ctx.currentTime, .012);
       for (const voice of voices) voice.stop(ctx.currentTime + .08);
       setTimeout(() => bus.disconnect(), 130);
       run = null;
     }
+    duration.disabled = false;
     play.textContent = 'Hear tone';
     echo.disabled = play.disabled = !bands || !hasPitch();
     if (bands) status.textContent = 'Ready · 4 grain sizes · up to 64 harmonics';
@@ -215,43 +226,80 @@
     }
   };
 
-  function build(start) {
-    function grain(at, offset, length, level, pan) {
-      const voice = ctx.createBufferSource(), gain = ctx.createGain();
-      voice.buffer = source;
-      voice.loop = true;
-      gain.gain.setValueAtTime(0, at);
-      gain.gain.linearRampToValueAtTime(level, at + Math.min(.04, length / 3));
-      gain.gain.linearRampToValueAtTime(0, at + length);
-      const stereo = ctx.createStereoPanner();
-      stereo.pan.value = pan;
-      voice.connect(gain).connect(stereo).connect(run.bus);
-      voice.start(at, offset % source.duration, length);
-      run.voices.push(voice);
+  function build(start, length) {
+    const {bus, voices} = run;
+    const at = fraction => start + length * fraction;
+    // A clean opening, then eight taps of the same recording around the orbit.
+    const original = ctx.createBufferSource(), dry = ctx.createGain();
+    original.buffer = source;
+    original.loop = source.duration < length;
+    dry.gain.setValueAtTime(.56, at(.25));
+    dry.gain.linearRampToValueAtTime(0, at(.83));
+    original.connect(dry).connect(bus);
+    original.start(start);
+    original.stop(at(.84));
+    voices.add(original);
+    for (let i = 1; i <= 8; i++) {
+      const delay = ctx.createDelay(4), pan = ctx.createStereoPanner(), tap = ctx.createGain();
+      const lag = spacing * i, level = .27 * .81 ** (i - 1);
+      delay.delayTime.value = lag;
+      pan.pan.value = .86 * Math.sin(tau * lag / orbit);
+      tap.gain.setValueAtTime(0, at(.10) + lag);
+      tap.gain.linearRampToValueAtTime(level, at(.29) + lag);
+      tap.gain.setValueAtTime(level, at(.67));
+      tap.gain.linearRampToValueAtTime(0, at(.94));
+      original.connect(delay).connect(pan).connect(tap).connect(bus);
     }
-    for (let i = 0; i < 6; i++) {
-      grain(start + i * .54, 0, 10, .42 * .67 ** i, .8 * Math.sin(i * 1.4));
-    }
-    for (let layer = 0; layer < 4; layer++) {
-      const size = 1.28 / 2 ** layer, begin = 3 + 2 * layer;
-      for (let t = begin; t + size <= buildTime; t += size / 2) {
-        const position = (t - begin) / (buildTime - begin) * 2 ** layer;
-        grain(start + t, position * source.duration, size, .11 * (1 - t / buildTime),
-              .7 * Math.sin(t * tau / 3));
+
+    // Each finer layer scans the whole file twice as often. Schedule ahead
+    // in batches so full-length recordings don't allocate every grain at once.
+    const curve = Float32Array.from({length:128}, (_, i) => Math.sin(Math.PI * i / 127) ** 2);
+    const layers = Array.from({length:4}, (_, i) => {
+      const gain = ctx.createGain(), begin = at(.29 + i * .105), end = at(.86 + i * .04);
+      gain.gain.setValueAtTime(0, begin);
+      gain.gain.linearRampToValueAtTime(.24, begin + length * .15);
+      gain.gain.linearRampToValueAtTime(0, end);
+      gain.connect(bus);
+      return {gain, begin, end, next:begin, size:1.28 / 2 ** i, scans:2 ** i};
+    });
+    function schedule() {
+      const now = ctx.currentTime;
+      for (const layer of layers) {
+        const {gain, begin, end, size, scans} = layer;
+        while (layer.next < Math.min(end, now + 2)) {
+          const t = layer.next;
+          layer.next += size / 2;
+          if (t < now) continue;
+          const position = ((t - begin) / (end - begin) * scans) % 1;
+          const grain = ctx.createBufferSource(), envelope = ctx.createGain();
+          grain.buffer = source;
+          grain.loop = source.duration < size;
+          envelope.gain.setValueCurveAtTime(curve, t, size);
+          grain.connect(envelope).connect(gain);
+          voices.add(grain);
+          grain.onended = () => voices.delete(grain);
+          grain.start(t, position * Math.max(0, source.duration - size), size);
+        }
       }
+      if (layers.some(layer => layer.next < layer.end)) run.timer = setTimeout(schedule, 250);
     }
+    schedule();
   }
 
   function animate() {
     if (!run) return;
     const t = Math.max(0, ctx.currentTime - run.start);
-    if (run.build && t < buildTime) {
+    if (run.build && t < run.length) {
+      const progress = t / run.length;
       run.meter.getFloatTimeDomainData(run.samples);
       const period = Math.min(run.samples.length / 3, ctx.sampleRate / run.tone.frequency.value);
+      const first = run.samples.length - Math.ceil(3 * period);
       const trace = Float32Array.from({length:1536}, (_, i) =>
-        Math.max(-1, Math.min(1, run.samples[Math.min(run.samples.length - 1, Math.floor(i * period / 512))] * 4)));
+        Math.max(-1, Math.min(1, run.samples[first + Math.floor(i * period / 512)] * 3.3)));
       draw(t, trace);
-      status.textContent = t < 3 ? 'Circling echoes' : t < 8 ? 'Overlapping grains' : 'Settling into the tone';
+      const phase = progress < .1 ? 'Original recording' : progress < .29 ? 'Circling echoes' :
+        progress < .52 ? 'Overlapping grains' : 'Grains + sustained tone';
+      status.textContent = phase + ' · ' + Math.floor(t) + ' / ' + Math.round(run.length) + ' s';
     } else {
       draw(t);
       status.textContent = 'Sustained tone · local playback';
@@ -272,15 +320,20 @@
       const meter = ctx.createAnalyser();
       meter.fftSize = 32768;
       bus.connect(meter).connect(ctx.destination);
-      const start = ctx.currentTime + .05;
-      run = {start, bus, tone, meter, voices:[tone], build:transition, samples:new Float32Array(meter.fftSize)};
+      const start = ctx.currentTime + (transition ? .18 : .05);
+      // The final delay must finish fading in before 67% of the build.
+      const length = duration.value === 'full' ? Math.max(10, source.duration) : 26;
+      duration.disabled = transition;
+      run = {start, bus, tone, meter, length, voices:new Set([tone]), build:transition, samples:new Float32Array(meter.fftSize)};
       tone.setPeriodicWave(periodic);
       tone.frequency.value = +hz.value;
       tone.connect(gain).connect(bus);
-      gain.gain.setValueAtTime(0, start + (transition ? 7 : 0));
-      gain.gain.linearRampToValueAtTime(.22, start + (transition ? buildTime : .04));
-      tone.start(start);
-      if (transition) build(start);
+      const onset = start + (transition ? length * .52 : 0);
+      gain.gain.setValueAtTime(0, onset);
+      if (transition) gain.gain.linearRampToValueAtTime(.16, start + length * .78);
+      gain.gain.linearRampToValueAtTime(.22, start + (transition ? length : .04));
+      tone.start(onset);
+      if (transition) build(start, length);
       play.disabled = false;
       play.textContent = 'Stop';
       animate();
