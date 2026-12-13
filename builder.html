@@ -141,6 +141,21 @@ function siteBlocks(bm) {
     '<div class="mood"><span>word</span><span>word</span><span>word</span></div>' });
 }
 
+// Buttons with plain words: double-click to edit the words, like any text.
+// A disabled button can't be clicked, so it is enabled on the canvas only; the saved page keeps disabled.
+function buttonText(ed) {
+  const text = ed.DomComponents.getType('text');
+  ed.DomComponents.addType('button-text', {
+    extend: 'text',
+    isComponent: el => el.tagName === 'BUTTON' && !el.children.length && el.textContent.trim() ? { type: 'button-text' } : false,
+    model: { defaults: { tagName: 'button' } },
+    view: {
+      onRender() { this.el.disabled = false; },
+      updateAttributes(...a) { text.view.prototype.updateAttributes.apply(this, a); this.el.disabled = false; },
+    },
+  });
+}
+
 async function init() {
   refresh();
   let text;
@@ -154,7 +169,7 @@ async function init() {
     canvas: { styles: fonts },
     parser: { optionsHtml: { allowScripts: false, allowUnsafeAttr: true } },
     // PostCSS parser keeps CSS exactly as written (the built-in one drops shorthands that use var(--colors))
-    plugins: [window['grapesjs-parser-postcss'], window['grapesjs-blocks-basic']].filter(Boolean),
+    plugins: [window['grapesjs-parser-postcss'], window['grapesjs-blocks-basic'], buttonText].filter(Boolean),
     pluginsOpts: {},
     deviceManager: { devices: [
       { id: 'desktop', name: 'Desktop', width: '' },
