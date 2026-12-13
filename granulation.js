@@ -1,7 +1,7 @@
 (() => {
   const get = name => document.getElementById('grain-' + name);
   if (!get('card')) return;
-  const file = get('file'), play = get('play'), echo = get('echo');
+  const file = get('file'), play = get('play');
   const hz = get('hz'), slider = get('slide'), status = get('status');
   const canvas = get('scope'), pen = canvas.getContext('2d');
   const tau = 2 * Math.PI, orbit = 3.2, spacing = .46;
@@ -108,7 +108,7 @@
     get('period').textContent = valid ? (1000 / f).toFixed(2) + ' ms per cycle' : 'Enter 5–500 Hz';
     if (hz.validity.valid) slider.value = f;
     if (run && f === 0) stop();
-    if (!run) play.disabled = echo.disabled = !bands || !valid;
+    if (!run) play.disabled = !bands || !valid;
     if (!valid && run) return;
     if (!bands) return;
     const limit = valid ? Math.min(64, Math.floor(.47 * ctx.sampleRate / f)) : 64;
@@ -147,8 +147,8 @@
       run = null;
     }
     duration.disabled = false;
-    play.textContent = 'Hear tone';
-    echo.disabled = play.disabled = !bands || !hasPitch();
+    play.textContent = 'Play';
+    play.disabled = !bands || !hasPitch();
     if (bands) status.textContent = 'Ready · 4 grain sizes · up to 64 harmonics';
     draw();
   }
@@ -307,12 +307,12 @@
     animation = requestAnimationFrame(animate);
   }
 
-  async function start(transition) {
+  async function start() {
     if (run) { stop(); return; }
     if (!bands || !hasPitch()) return;
     tune();
     const id = request;
-    play.disabled = echo.disabled = true;
+    play.disabled = true;
     try {
       await ctx.resume();
       if (id !== request || !hasPitch() || run) return;
@@ -320,10 +320,11 @@
       const meter = ctx.createAnalyser();
       meter.fftSize = 32768;
       bus.connect(meter).connect(ctx.destination);
-      const start = ctx.currentTime + (transition ? .18 : .05);
       // The final delay must finish fading in before 67% of the build.
-      const length = duration.value === 'full' ? Math.max(10, source.duration) : 26;
-      duration.disabled = transition;
+      const length = duration.value === 'full' ? Math.max(10, source.duration) : Number(duration.value);
+      const transition = length > 0;
+      const start = ctx.currentTime + (transition ? .18 : .05);
+      duration.disabled = true;
       run = {start, bus, tone, meter, length, voices:new Set([tone]), build:transition, samples:new Float32Array(meter.fftSize)};
       tone.setPeriodicWave(periodic);
       tone.frequency.value = +hz.value;
@@ -341,8 +342,7 @@
       if (id === request) { stop(); status.textContent = 'Playback unavailable. Try again.'; }
     }
   }
-  play.onclick = () => start(false);
-  echo.onclick = () => start(true);
+  play.onclick = start;
   window.addEventListener('pagehide', stop);
   tune();
   stop();

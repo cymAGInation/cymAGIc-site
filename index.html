@@ -78,14 +78,17 @@
   <div class="row"><input id="grain-file" type="file" accept="audio/*,.m4a,.flac,.wav,.ogg,.mp3" aria-label="Choose an audio recording"></div>
   <canvas id="grain-scope" width="720" height="304" role="img" aria-label="One circular waveform and three repeated cycles"></canvas>
   <div class="row"><label for="grain-hz">Pitch</label>
-    <input type="number" id="grain-hz" required min="0" max="500" step="0.1" value="0"> Hz
+    <input type="number" id="grain-hz" required min="0" max="500" step="0.1" value="40"> Hz
     <span class="meta" id="grain-period"></span></div>
-  <input type="range" id="grain-slide" aria-label="Tune frequency in hertz" min="0" max="500" step="0.1" value="0">
+  <input type="range" id="grain-slide" aria-label="Tune frequency in hertz" min="0" max="500" step="0.1" value="40">
   <div class="row"><label for="grain-duration">Echo duration</label>
-    <select id="grain-duration"><option value="26">26 seconds</option>
-      <option value="full">Recording length (10 s minimum)</option></select></div>
-  <div class="row"><button type="button" id="grain-play" class="primary" disabled>Hear tone</button>
-    <button type="button" id="grain-echo" class="ghost" disabled>Echo into tone</button></div>
+    <select id="grain-duration">
+      <option value="0">No echo</option>
+      <option value="10" selected>10 seconds</option>
+      <option value="26">26 seconds</option>
+      <option value="full">Recording length (10 s minimum)</option>
+    </select></div>
+  <div class="row"><button type="button" id="grain-play" class="primary" disabled>Play</button></div>
   <p class="meta" role="status" id="grain-status">Choose a sound to begin.</p>
   <div id="grain-live" hidden>
     <div class="row"><button type="button" class="primary" id="grain-send" disabled>Play on dish</button>
@@ -652,5 +655,5 @@ probe(); setInterval(probe, 15000);
 <script>/* page editor: open the site with ?edit */ if(/[?&]edit\b/.test(location.search)){const s=document.createElement('script');s.src='edit.js?v='+Date.now();document.body.appendChild(s);}</script>
 
 
-<script src="granulation.js"></script>
+<script src="granulation.js?v=single-play"></script>
 </body></html>
