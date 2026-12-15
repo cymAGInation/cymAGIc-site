@@ -31,6 +31,19 @@
 .telem .tlog div{padding:2px 0;border-bottom:1px dashed #00e5ff1c;color:#cfefff;}
 .telem .tlog div:last-child{color:#fff;font-weight:600;}
 .telem .eq{color:#ffd76a;}
+
+.hud .hpanel{pointer-events:auto;}
+.hud:has(.telem.inhud) .ts{display:none;}
+.hud .hpanel:has(.telem.inhud){top:44px;bottom:10px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#00e5ff55 transparent;}
+.telem.inhud{display:block;margin:8px 0 0;padding:6px 0 0;background:none;border:0;border-top:1px solid #00e5ff33;border-radius:0;box-shadow:none;font-size:8.5px;}
+.telem.inhud .tsec{margin-bottom:7px;}
+.telem.inhud h4{font-size:8px;margin-bottom:3px;}
+.telem.inhud .tline{line-height:1.3;}
+.telem.inhud .tr{grid-template-columns:58px 1fr 32px;gap:5px;margin:2px 0;}
+.telem.inhud .tr .k{font-size:7.5px;}
+.telem.inhud .tb{height:5px;}
+.telem.inhud .tlog div{padding:1px 0;}
+.screen:fullscreen .telem.inhud{font-size:12px;}.screen:fullscreen .telem.inhud h4{font-size:10px;}.screen:fullscreen .telem.inhud .tr{grid-template-columns:80px 1fr 44px;}.screen:fullscreen .telem.inhud .tr .k{font-size:10px;}
 </style>
 <style>
 #live-art-tools { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .65rem; }
@@ -389,7 +402,13 @@ tel.innerHTML =
   sec('t-kinds', 'KINDS', '<div class="tline" id="t-kinds-x">–</div>') +
   sec('t-flow', 'FLOW', '<div class="tline" id="t-flow-x">–</div><div class="tline tdim" id="t-score-x"></div>') +
   '<div class="tsec tlog"><h4>LEARNER DECISIONS</h4><div id="t-log"><div>–</div></div></div>';
-(document.querySelector('#live .livegrid') || screen).after(tel);
+// On a wide screen it lives in the HUD's own column beside the water; on a phone, under the picture.
+const hpanel = hud.querySelector('.hpanel'), wide = matchMedia('(min-width: 700px)');
+function placeTel() {
+  if (wide.matches || document.fullscreenElement) { hpanel.appendChild(tel); tel.classList.add('inhud'); }
+  else { (document.querySelector('#live .livegrid') || screen).after(tel); tel.classList.remove('inhud'); }
+}
+placeTel(); wide.addEventListener('change', placeTel); document.addEventListener('fullscreenchange', placeTel);
 const strip = t => String(t || '').replace(/^\s*[\d.]+Hz(\s+amp=[\d.]+)?\s*/, '');
 function telRender(s) {
   const F = s.finder || {}, W = s.words || {};
