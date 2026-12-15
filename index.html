@@ -420,7 +420,7 @@ function render(s) {
   leaveBtn.hidden = !(you.position > 0);
   if (you.driving) {
     $('live-title').textContent = 'Your turn';
-    $('live-status').textContent = s.turn_left + ' seconds left. Others in line: ' + s.queue + '.';
+    $('live-status').textContent = (s.turn_waiting ? 'Finding resonance; your ' + s.limits.turn_seconds + ' seconds start once it is found.' : s.turn_left + ' seconds left.') + ' Others in line: ' + s.queue + '.';
     if (!was) { say('Play a simple tone above or choose a recording below and press Play on dish.'); playing = false; }
   } else if (you.position > 0) {
     $('live-title').textContent = 'You’re in line';
