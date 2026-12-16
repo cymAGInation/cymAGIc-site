@@ -196,7 +196,7 @@ const grainCard = $('grain-card');
 function syncGrainTurn(s) {
   if (!grainCard) return;
   grainCard.dispatchEvent(new CustomEvent('dish-turn', {
-    detail: s?.you.driving ? {enabled:s.fractal, limits:s.limits} : null
+    detail: s ? {enabled:s.fractal, limits:s.limits, driving:s.you.driving} : null
   }));
 }
 
@@ -206,12 +206,26 @@ const post = (p, o) => fetch(BENCH + p, { method: 'POST', headers: { 'Content-Ty
 const act = o => post('/act', Object.assign({ id: me }, o)).then(j => { if (!j.ok && !j.busy) say(j.error); poll(); return j; })
                                                           .catch(() => say('Could not reach the dish.'));
 grainCard?.addEventListener('dish-command', async event => {
-  const {command, done} = event.detail;
-  if (!online || !lastState?.you.driving) return done('Your turn is over.');
+  const {command, done, wait} = event.detail;
+  if (!online) return done('The dish is offline right now.');
+  // Not your turn yet: take one, and play the sound as soon as it starts.
+  if (!lastState?.you.driving) {
+    if (command.type === 'stop') return done('Your turn is over.');
+    const joined = await act({type:'join'});
+    if (!joined?.ok) return done(joined?.error || 'Could not reach the dish.');
+    for (;;) {
+      const s = await get('/state?id=' + me).catch(() => null);
+      if (!online) return done('The dish is offline right now.');
+      if (s?.you.driving) break;
+      if (s && !(s.you.position > 0)) return done('You left the line, so the sound was not played.');
+      if (s) wait('You’re number ' + s.you.position + ' in line. Your sound plays when it’s your turn.');
+      await new Promise(r => setTimeout(r, 1000));
+    }
+  }
   playing = false;
   const result = await act(command);
   if (!result?.ok) return done(result?.error || 'Could not reach the dish.');
-  done(command.type === 'stop' ? 'Stop sent to the Finder.' : command.freq + ' Hz fractal tone sent to the Finder.');
+  done(command.type === 'stop' ? 'Stop sent to the Finder.' : 'Playing your sound on the dish at ' + command.freq + ' Hz. The pattern can take a minute to grow.');
 });
 
 function setOnline(on) {
@@ -550,6 +564,6 @@ probe(); setInterval(probe, 15000);
 })();
 </script>
 <script>/* page editor: open the site with ?edit */ if(/[?&]edit\b/.test(location.search)){const s=document.createElement('script');s.src='edit.js?v='+Date.now();document.body.appendChild(s);}</script>
-<script src="granulation.js?v=single-play"></script>
+<script src="granulation.js?v=one-press"></script>
 </body>
 </html>

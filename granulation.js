@@ -14,34 +14,41 @@
   // Zero is an idle setting, never an oscillator or dish frequency.
   const hasPitch = () => hz.validity.valid && hz.valueAsNumber >= 5;
 
+  let result = '';
+
+  // The button always shows; the line under it says what is missing, if anything.
   function showTurn() {
-    get('live').hidden = !turn;
-    if (!turn) return;
-    const {freq_min, freq_max} = turn.limits;
+    get('live').hidden = false;
+    get('stop').hidden = !turn?.driving;
     const f = hz.valueAsNumber;
-    const inRange = hasPitch() && f >= freq_min && f <= freq_max;
-    send.disabled = sending || !bands || !turn.enabled || !inRange;
-    if (!turn.enabled) message.textContent = 'The bench needs the fractal tone update.';
-    else if (!inRange) message.textContent = 'Set pitch to ' + freq_min + '–' + freq_max + ' Hz for the dish.';
-    else if (!message.textContent) message.textContent = 'Only the pitch and harmonic pattern go to the dish. The Finder controls amplitude.';
+    const inRange = turn && hasPitch() && f >= turn.limits.freq_min && f <= turn.limits.freq_max;
+    send.disabled = sending || !bands || !turn?.enabled || !inRange;
+    const hint = !turn ? 'The dish is offline right now.' :
+      !turn.enabled ? 'The dish isn’t ready for sounds right now.' :
+      !bands ? 'Choose a sound above to play it on the dish.' :
+      !inRange ? 'Set pitch to ' + turn.limits.freq_min + '–' + turn.limits.freq_max + ' Hz for the dish.' :
+      turn.driving ? 'Ready. Press Play on dish.' : 'Ready. Press Play on dish and it takes your turn for you.';
+    const text = result || hint;
+    if (message.textContent !== text) message.textContent = text;
+  }
+
+  function clearResult() {
+    if (!sending) result = '';
   }
 
   get('card').addEventListener('dish-turn', event => {
-    if (turn?.enabled !== event.detail?.enabled || !event.detail) message.textContent = '';
-    turn = event.detail;
+    const next = event.detail;
+    if (!next || turn?.enabled !== next.enabled || (turn.driving && !next.driving)) clearResult();
+    turn = next;
     showTurn();
   });
 
   function dishCommand(command) {
     sending = true;
-    message.textContent = 'Sending…';
-    showTurn();
-    const done = text => {
-      sending = false;
-      message.textContent = text;
-      showTurn();
-    };
-    get('card').dispatchEvent(new CustomEvent('dish-command', {detail:{command, done}}));
+    const say = text => { result = text; showTurn(); };
+    say('Sending…');
+    const done = text => { sending = false; say(text); };
+    get('card').dispatchEvent(new CustomEvent('dish-command', {detail:{command, done, wait:say}}));
   }
 
   send.onclick = () => {
@@ -101,7 +108,7 @@
   }
 
   function tune() {
-    message.textContent = '';
+    clearResult();
     showTurn();
     const f = hz.valueAsNumber;
     const valid = hasPitch();
@@ -190,7 +197,7 @@
     const id = ++request;
     worker?.terminate();
     bands = source = null;
-    message.textContent = '';
+    clearResult();
     showTurn();
     waveform.fill(0);
     stop();
