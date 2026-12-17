@@ -64,8 +64,8 @@ function resetLink(){
   buy.removeAttribute('href');
   buy.setAttribute('aria-disabled','true');
 }
-async function read(url, options={}){
-  const response = await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(15000),...options});
+async function read(url, options={}, wait=15000){
+  const response = await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(wait),...options});
   if(!response.ok) throw Error('Unavailable');
   return response;
 }
@@ -86,12 +86,12 @@ async function load(id){
   resetLink();
   capture.disabled = save.disabled = size.disabled = true;
   size.value = '';
-  note.textContent = id ? 'Loading your pattern…' : 'Capturing the live dish…';
+  note.textContent = id ? 'Loading your pattern…' : 'Got it! Making the print-size version, about 20 seconds…';
   try {
     if(!id){
       if(!/^(https:\/\/jeffreys-macbook-pro\.tail14ba8e\.ts\.net|https:\/\/[a-z0-9-]+\.trycloudflare\.com)$/.test(bench)) throw Error('Invalid camera');
-      const frame = await read(bench + '/shirt.png');
-      const response = await read(service+'/capture',{method:'POST',headers:{'Content-Type':'text/plain'},body:await frame.arrayBuffer()});
+      const frame = await read(bench + '/shirt.png', {}, 120000);   // the Mac makes the print-size version
+      const response = await read(service+'/capture',{method:'POST',headers:{'Content-Type':'text/plain'},body:await frame.arrayBuffer()}, 60000);
       id = (await response.json()).id;
     }
     await show(id);
