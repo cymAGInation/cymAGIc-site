@@ -276,8 +276,20 @@ function downloadImage(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-saveImage.onclick = () => {
-  if (liveFrame) downloadImage(liveFrame, 'cymagic-live.jpg');
+saveImage.onclick = async () => {
+  if (saveImage.dataset.busy) return;
+  const was = saveImage.textContent, hz = $('hud-f').textContent.replace('Hz', '').trim();
+  saveImage.dataset.busy = '1'; saveImage.textContent = 'Saving…';
+  try {                                            // the camera's own picture, not a frame of the video
+    const r = await fetch(BENCH + '/photo.png', { cache: 'no-store', signal: AbortSignal.timeout(30000) });
+    if (!r.ok) throw 0;
+    downloadImage(await r.blob(), 'cymagic-' + (parseFloat(hz) ? hz + 'Hz' : 'live') + '.png');
+    saveImage.textContent = was;
+  } catch {
+    saveImage.textContent = 'Photo failed, try again';
+    setTimeout(() => { saveImage.textContent = was; }, 4000);
+  }
+  delete saveImage.dataset.busy;
 };
 
 async function frames(gen) {
@@ -449,7 +461,7 @@ const galURL = (g, small) => BENCH + '/gallery/' + g.hz.toFixed(1) + (small ? '_
 const galTime = g => new Date(g.at * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const galBox = document.createElement('dialog'); galBox.className = 'galbox';
 galBox.innerHTML = '<img alt=""><div class="galbar"><button type="button" data-go="-1">Previous</button><span></span>' +
-  '<button type="button" data-go="1">Next</button><button type="button" data-go="0">Close</button></div>';
+  '<button type="button" data-go="1">Next</button><button type="button" data-save>Save photo</button><button type="button" data-go="0">Close</button></div>';
 document.body.appendChild(galBox);
 function galShow(hz) {
   const g = gal.find(x => x.hz === hz); if (!g) return;
@@ -461,6 +473,11 @@ function galShow(hz) {
 function galGo(n) { const i = gal.findIndex(x => x.hz === galAt); galShow(gal[(i + n + gal.length) % gal.length].hz); }
 galBox.onclick = e => {
   if (e.target === galBox) return galBox.close();
+  if (e.target.closest('[data-save]')) {
+    const g = gal.find(x => x.hz === galAt);
+    if (g) fetch(galURL(g)).then(r => r.ok ? r.blob() : Promise.reject()).then(b => downloadImage(b, 'cymagic-' + g.hz + 'Hz.jpg')).catch(() => {});
+    return;
+  }
   const b = e.target.closest('[data-go]'); if (!b) return;
   +b.dataset.go ? galGo(+b.dataset.go) : galBox.close();
 };

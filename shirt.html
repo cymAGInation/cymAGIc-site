@@ -89,7 +89,7 @@ async function load(id){
   note.textContent = id ? 'Loading your pattern…' : 'Capturing the live dish…';
   try {
     if(!id){
-      if(!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(bench)) throw Error('Invalid camera');
+      if(!/^(https:\/\/jeffreys-macbook-pro\.tail14ba8e\.ts\.net|https:\/\/[a-z0-9-]+\.trycloudflare\.com)$/.test(bench)) throw Error('Invalid camera');
       const frame = await read(bench + '/shirt.png');
       const response = await read(service+'/capture',{method:'POST',headers:{'Content-Type':'text/plain'},body:await frame.arrayBuffer()});
       id = (await response.json()).id;
