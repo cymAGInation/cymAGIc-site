@@ -402,7 +402,7 @@ tel.innerHTML =
 const hpanel = hud.querySelector('.hpanel'), wide = matchMedia('(min-width: 700px)');
 function placeTel() {
   if (wide.matches || document.fullscreenElement) { hpanel.appendChild(tel); tel.classList.add('inhud'); }
-  else { (document.querySelector('#live .livegrid > .panel') || screen).after(tel); tel.classList.remove('inhud'); }   // phones: under the drive card
+  else { (document.getElementById('gallery') || document.querySelector('#live .livegrid > .panel') || screen).after(tel); tel.classList.remove('inhud'); }   // phones: under the gallery, which sits right under Save image
 }
 placeTel(); wide.addEventListener('change', placeTel); document.addEventListener('fullscreenchange', placeTel);
 const strip = t => String(t || '').replace(/^\s*[\d.]+Hz(\s+amp=[\d.]+)?\s*/, '');
