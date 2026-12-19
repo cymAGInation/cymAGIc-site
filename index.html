@@ -273,7 +273,7 @@ function downloadImage(blob, filename) {
   link.href = url;
   link.download = filename;
   link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
 saveImage.onclick = async () => {
@@ -474,8 +474,15 @@ function galGo(n) { const i = gal.findIndex(x => x.hz === galAt); galShow(gal[(i
 galBox.onclick = e => {
   if (e.target === galBox) return galBox.close();
   if (e.target.closest('[data-save]')) {
-    const g = gal.find(x => x.hz === galAt);
-    if (g) fetch(galURL(g)).then(r => r.ok ? r.blob() : Promise.reject()).then(b => downloadImage(b, 'cymagic-' + g.hz + 'Hz.jpg')).catch(() => {});
+    const g = gal.find(x => x.hz === galAt), btn = e.target.closest('[data-save]');
+    if (!g || btn.disabled) return;
+    btn.disabled = true; btn.textContent = 'Saving…';
+    // fetched fresh: the copy the browser kept for showing the photo may not be read by the page
+    fetch(galURL(g), { cache: 'no-store', signal: AbortSignal.timeout(30000) })
+      .then(r => r.ok ? r.blob() : Promise.reject())
+      .then(b => { downloadImage(b, 'cymagic-' + g.hz + 'Hz.jpg'); return 'Saved'; })
+      .catch(() => 'Failed, try again')
+      .then(t => { btn.textContent = t; btn.disabled = false; setTimeout(() => { btn.textContent = 'Save photo'; }, 2500); });
     return;
   }
   const b = e.target.closest('[data-go]'); if (!b) return;
