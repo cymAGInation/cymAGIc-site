@@ -15,7 +15,7 @@ header,main{width:min(1040px,90%);margin:auto}
 header{display:flex;align-items:center;justify-content:space-between;padding:26px 0;border-bottom:1px solid #c9d3d6;font:500 14px Unbounded,sans-serif}
 header strong{font-size:21px}a{color:inherit}header a{text-decoration:none}
 main{display:grid;grid-template-columns:1.2fr 1fr;gap:7%;align-items:center;padding:5vh 0}
-figure{margin:0;background:#121214;border-radius:24px;overflow:hidden;aspect-ratio:1}
+figure{margin:0;background:#fff;border-radius:24px;overflow:hidden;aspect-ratio:4/5}
 canvas,img{display:block;width:100%;height:auto}
 [hidden]{display:none!important}
 h1{font:500 clamp(26px,3vw,40px)/1.2 Unbounded,sans-serif;letter-spacing:-.04em;margin:0}
@@ -31,15 +31,15 @@ section{padding:22px 0}footer{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
 <header><strong>cymAGIc</strong><a href="https://galaxyfrog.org/">Galaxy Frog ↗</a></header>
 <main>
 <div>
-<figure><img src="print-example.png" alt="Example cymatic pattern as printed on the black shirt" width="1200" height="1200">
-<canvas id="shirt-preview" width="1200" height="1200" aria-label="Your captured dish pattern as it will be printed" hidden></canvas></figure>
+<figure><img src="gildan-64000-black.jpg" alt="Black Gildan 64000 shirt before your design is applied" width="1024" height="1280">
+<canvas id="shirt-preview" width="1024" height="1280" aria-label="Your selected cymatic design on a black Gildan shirt mockup" hidden></canvas></figure><small>Shirt mockup. Final print size and placement may vary slightly.</small>
 <footer><button id="capture" disabled>Capture live dish</button><button id="save" disabled>Save preview</button></footer>
 </div>
 <section>
 <h1>Custom cymAGIc tee</h1>
 <p>Black unisex Gildan Softstyle 64000 · Front print</p>
 <p><strong>$19.99</strong> + $3.99 US shipping</p>
-<p id="note" role="status">Showing an example pattern while the camera connects…</p>
+<p id="note" role="status">Preparing your shirt mockup…</p>
 <label>Size<select id="size" disabled><option value="">Choose size</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>2XL</option></select></label>
 <a id="buy" target="_blank" rel="noopener noreferrer" aria-disabled="true">Checkout ↗</a>
 <small>Checkout shows an example pattern. Match the design code above with the one at checkout. Your captured pattern will be printed.</small>
@@ -47,11 +47,18 @@ section{padding:22px 0}footer{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
 </main>
 <script>
 const $ = id => document.getElementById(id);
+const shirtPhoto = new Image();
+shirtPhoto.src = 'gildan-64000-black.jpg';
+const shirtPhotoReady = shirtPhoto.decode();
 function draw(print, canvas = $('shirt-preview'), ctx = canvas.getContext('2d')) {
-  ctx.fillStyle = '#121214';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  const size = canvas.width * .9;
-  ctx.drawImage(print, (canvas.width - size) / 2, (canvas.height - size) / 2, size, size);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(shirtPhoto, 0, 0, canvas.width, canvas.height);
+  // Illustrative front print area on this garment photograph.
+  // Match the production scale and normalized centre used by the Worker.
+  const area = {x: 350, y: 440, width: 360, height: 480};
+  const side = area.width * .75;
+  ctx.drawImage(print, area.x + area.width * .5 - side / 2,
+    area.y + area.height * .42 - side / 2, side, side);
 }
 
 const service = 'https://cymagic-shirts.cymagic-shirts.workers.dev';
@@ -75,6 +82,7 @@ async function show(id){
   photo.crossOrigin = 'anonymous';
   photo.src = service + '/art/' + id + '.png';
   await photo.decode();
+  await shirtPhotoReady;
   draw(photo);
   document.querySelector('img').hidden = true;
   $('shirt-preview').hidden = false;
