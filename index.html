@@ -318,6 +318,8 @@ async function fetcher(gen) {
 
 // HD: smooth 720p, 30 fps video (HLS) when the bench streams it; a few seconds behind
 let video = null, hls = null, hdTag = null, grabTimer = null;
+let hdFails = 0, hdNext = 0;                      // after a failed video, wait longer each time (5 s up to 1 min)
+function failHD() { hdNext = Date.now() + Math.min(60000, 5000 * 2 ** hdFails++); stopHD(); }
 const fsBtn = document.createElement('button');
 fsBtn.className = 'fsbtn'; fsBtn.type = 'button'; fsBtn.textContent = '⛶ Full screen';
 fsBtn.onclick = () => document.fullscreenElement ? document.exitFullscreen() :
@@ -343,6 +345,7 @@ async function startHD() {
     if (!hdTag) { hdTag = document.createElement('span'); hdTag.className = 'hdtag'; hdTag.textContent = 'HD'; screen.appendChild(hdTag); }
     frameGen++;                                   // the video replaces the still pictures
     countFrames();
+    const v = video; setTimeout(() => { if (video === v) hdFails = 0; }, 30000);   // playing well again
     clearInterval(grabTimer); grabTimer = setInterval(grab, 2000);
   };
   video.addEventListener('playing', shown, { once: true });
@@ -350,13 +353,13 @@ async function startHD() {
     await loadHlsJs();
     if (window.Hls && Hls.isSupported()) {
       hls = new Hls({ liveSyncDurationCount: 2, liveMaxLatencyDurationCount: 5, maxLiveSyncPlaybackRate: 1.5, backBufferLength: 10 });
-      hls.on(Hls.Events.ERROR, (e, d) => { if (d.fatal) stopHD(); });
+      hls.on(Hls.Events.ERROR, (e, d) => { if (d.fatal) failHD(); });
       hls.loadSource(src); hls.attachMedia(video);
     } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
       video.src = src;
     } else { stopHD(); return; }
     video.play().catch(() => {});
-  } catch { stopHD(); }
+  } catch { failHD(); }
 }
 function stopHD() {
   clearInterval(grabTimer); grabTimer = null;
@@ -524,7 +527,7 @@ async function poll() {
     rtt = Math.round(performance.now() - t0);
     if (!s.online) { if (++misses >= 3) setOnline(false); return; }
     misses = 0; render(s);
-    if (s.hd && !video) startHD(); else if (!s.hd && video) stopHD();
+    if (s.hd && !video && Date.now() >= hdNext) startHD(); else if (!s.hd && video) stopHD();
   } catch { if (++misses >= 3) setOnline(false); }   // one slow reply is not "offline"
 }
 
