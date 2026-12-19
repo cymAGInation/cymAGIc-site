@@ -33,7 +33,7 @@ section{padding:22px 0}footer{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
 <div>
 <figure><img src="print-example.png" alt="Example cymatic pattern as printed on the black shirt" width="1200" height="1200">
 <canvas id="shirt-preview" width="1200" height="1200" aria-label="Your captured dish pattern as it will be printed" hidden></canvas></figure>
-<footer><button id="capture" disabled>Capture again</button><button id="save" disabled>Save preview</button></footer>
+<footer><button id="capture" disabled>Capture live dish</button><button id="save" disabled>Save preview</button></footer>
 </div>
 <section>
 <h1>Custom cymAGIc tee</h1>
@@ -82,7 +82,7 @@ async function show(id){
   history.replaceState(null,'','#'+new URLSearchParams({bench,id}));
   note.textContent = 'Design ' + id.slice(0,10) + ' · Captured from the live dish';
 }
-async function load(id){
+async function load(id, fromGallery = false){
   resetLink();
   capture.disabled = save.disabled = size.disabled = true;
   size.value = '';
@@ -90,14 +90,16 @@ async function load(id){
   try {
     if(!id){
       if(!/^(https:\/\/jeffreys-macbook-pro\.tail14ba8e\.ts\.net|https:\/\/[a-z0-9-]+\.trycloudflare\.com)$/.test(bench)) throw Error('Invalid camera');
-      const frame = await read(bench + '/shirt.png', {}, 120000);   // the Mac makes the print-size version
+      const selection = fromGallery ? new URLSearchParams({gallery: params.get('gallery'), at: params.get('at'), v: params.get('v')}) : null;
+      const frame = await read(bench + '/shirt.png' + (selection ? '?' + selection : ''), {}, 120000);   // the Mac makes the print-size version
       const response = await read(service+'/capture',{method:'POST',headers:{'Content-Type':'text/plain'},body:await frame.arrayBuffer()}, 60000);
       id = (await response.json()).id;
     }
     await show(id);
+    if (fromGallery) note.textContent = 'Design ' + id.slice(0,10) + ' · Selected gallery photo at ' + params.get('gallery') + ' Hz';
   } catch {
     note.textContent = design ? 'Capture failed. Still using design '+design.slice(0,10)+'.' :
-      'Example only. Return to the live dish and try again when the HD camera is ready.';
+      (fromGallery ? 'Could not prepare this gallery photo. Return to the gallery and select it again.' : 'Example only. Return to the live dish and try again when the HD camera is ready.');
   } finally {
     capture.disabled = false;
     save.disabled = size.disabled = !design;
@@ -129,6 +131,6 @@ size.onchange = async () => {
     if(token === version) note.textContent = code + ' · Checkout unavailable. Select your size again to retry.';
   }
 };
-load(params.get('id'));
+load(params.get('id'), !params.get('id') && params.has('gallery'));
 </script>
 </html>

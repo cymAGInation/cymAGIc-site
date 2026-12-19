@@ -461,7 +461,7 @@ const galURL = (g, small) => BENCH + '/gallery/' + g.hz.toFixed(1) + (small ? '_
 const galTime = g => new Date(g.at * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const galBox = document.createElement('dialog'); galBox.className = 'galbox';
 galBox.innerHTML = '<img alt=""><div class="galbar"><button type="button" data-go="-1">Previous</button><span></span>' +
-  '<button type="button" data-go="1">Next</button><button type="button" data-save>Save photo</button><button type="button" data-go="0">Close</button></div>';
+  '<button type="button" data-go="1">Next</button><button type="button" data-save>Save photo</button><button type="button" data-shirt>Make a shirt</button><button type="button" data-go="0">Close</button></div>';
 document.body.appendChild(galBox);
 function galShow(hz) {
   const g = gal.find(x => x.hz === hz); if (!g) return;
@@ -473,6 +473,13 @@ function galShow(hz) {
 function galGo(n) { const i = gal.findIndex(x => x.hz === galAt); galShow(gal[(i + n + gal.length) % gal.length].hz); }
 galBox.onclick = e => {
   if (e.target === galBox) return galBox.close();
+  if (e.target.closest('[data-shirt]')) {
+    const g = gal.find(x => x.hz === galAt); if (!g) return;
+    const preview = new URL('shirt.html', location.href);
+    preview.hash = new URLSearchParams({bench: BENCH, gallery: g.hz.toFixed(1), at: g.at, v: g.v});
+    window.open(preview.href, '_blank', 'noopener,noreferrer');
+    return;
+  }
   if (e.target.closest('[data-save]')) {
     const g = gal.find(x => x.hz === galAt), btn = e.target.closest('[data-save]');
     if (!g || btn.disabled) return;
