@@ -594,12 +594,13 @@ const DRAW = {
     if (C.now && C.now[0] != null) { c.fillStyle = '#ff5252'; c.beginPath(); c.arc(X(C.now[0]), Y(C.now[1]), 3.2, 0, 7); c.fill(); }
   },
   mask(c, w, h, d) {
-    const M = d.mask; label(c, w, h, 'masked view'); if (!M) return;
-    const n = M.n, raw = atob(M.px), im = new ImageData(n, n);
-    for (let i = 0; i < n * n; i++) { const [r, g, b] = ramp(INFERNO, raw.charCodeAt(i) / 255); im.data.set([r, g, b, 255], i * 4); }
-    const off = graphCanvas(n); off.getContext('2d').putImageData(im, 0, 0);
-    const s = Math.min(w, h) - 4, x = (w - s) / 2, y = (h - s) / 2;
-    c.save(); c.beginPath(); c.arc(x + s / 2, y + s / 2, s / 2, 0, 7); c.clip(); c.imageSmoothingEnabled = true; c.drawImage(off, x, y, s, s); c.restore();
+    const M = d.mask; const top = label(c, w, h, 'masked view'); if (!M) return;
+    const mw = M.w || M.n, mh = M.h || M.n, raw = atob(M.px), im = new ImageData(mw, mh);
+    for (let i = 0; i < mw * mh; i++) { const v = raw.charCodeAt(i);       // 0 = outside the dish
+      const [r, g, b] = M.w ? (v ? ramp(INFERNO, (v - 1) / 254) : [4, 16, 31]) : ramp(INFERNO, v / 255); im.data.set([r, g, b, 255], i * 4); }
+    const off = graphCanvas(mw, mh); off.getContext('2d').putImageData(im, 0, 0);
+    const sc = Math.min(w / mw, (h - top) / mh), dw = mw * sc, dh = mh * sc;
+    c.imageSmoothingEnabled = true; c.drawImage(off, (w - dw) / 2, top + (h - top - dh) / 2, dw, dh);
   },
   barcodes(c, w, h, d) {
     const B = d.bars || []; const top = label(c, w, h, 'persistence barcodes'); if (!B.length) return;
@@ -636,7 +637,7 @@ const DRAW = {
   },
 };
 const canvasPool = [];
-function graphCanvas(n) { const cv = document.createElement('canvas'); cv.width = cv.height = n; return cv; }
+function graphCanvas(n, m) { const cv = document.createElement('canvas'); cv.width = n; cv.height = m || n; return cv; }
 function drawGraph(cv, key, big) { if (!graphData) return; const [c, w, h] = setupCanvas(cv); try { DRAW[key](c, w, h, graphData, big); } catch (e) { console.warn('graph', key, e); } }
 function buildGraphs() {
   if (graphGrid.children.length) return;
