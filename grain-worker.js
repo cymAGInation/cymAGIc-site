@@ -48,5 +48,28 @@ self.onmessage = ({data: {samples, rate}}) => {
     real[i] = Math.sqrt(energy[i]) * Math.cos(phase[i]);
     imag[i] = -Math.sqrt(energy[i]) * Math.sin(phase[i]);
   }
-  self.postMessage({real, imag});
+  self.postMessage({real, imag, mirror: mirror(samples)});
 };
+
+// Match standing_tone.mirror_cycle: the whole recording's loudness, then the
+// same shape upside down, as one cycle. What the Finder's "mirror" plays.
+function mirror(samples) {
+  const n = Math.max(1, Math.floor(samples.length / 512)), count = Math.max(1, Math.floor(samples.length / n));
+  const shape = new Float64Array(count);
+  for (let b = 0; b < count; b++) { let s = 0; for (let i = b * n; i < (b + 1) * n; i++) s += (samples[i] || 0) ** 2; shape[b] = Math.sqrt(s / n); }
+  const half = 1024, x = new Float64Array(2 * half);
+  for (let i = 0; i < half; i++) {                 // np.interp onto 1024 points, no endpoint
+    const p = i / half * count, j = Math.floor(p), f = p - j;
+    const v = j + 1 < count ? shape[j] + (shape[j + 1] - shape[j]) * f : shape[count - 1];
+    x[i] = v; x[i + half] = -v;
+  }
+  const N = 2 * half, re = new Float64Array(65), im = new Float64Array(65);
+  for (let k = 1; k <= 64; k++) {
+    let c = 0, s = 0;
+    for (let j = 0; j < N; j++) { const a = 2 * Math.PI * k * j / N; c += x[j] * Math.cos(a); s += x[j] * Math.sin(a); }
+    re[k] = c; im[k] = s;                          // cosine and sine parts of the cycle
+  }
+  let peak = 0; for (let k = 1; k <= 64; k++) peak = Math.max(peak, Math.hypot(re[k], im[k]));
+  if (!(peak > 0)) return null;
+  return {real: Float32Array.from(re, v => v / peak), imag: Float32Array.from(im, v => v / peak)};
+}

@@ -56,9 +56,12 @@
     // Preserve both phase and magnitude. The Finder normalizes the reconstructed cycle.
     const bytes = new Uint8Array(64 * 8);
     const view = new DataView(bytes.buffer);
+    // The dish gets the sound's mirror (its loudness, then upside down), as the
+    // Finder's own "mirror" sound: its first harmonic leads, so the water is driven.
+    const wave = bands.mirror || bands;
     for (let k = 1; k <= 64; k++) {
-      view.setFloat32((k - 1) * 8, bands.real[k], true);
-      view.setFloat32((k - 1) * 8 + 4, bands.imag[k], true);
+      view.setFloat32((k - 1) * 8, wave.real[k], true);
+      view.setFloat32((k - 1) * 8 + 4, wave.imag[k], true);
     }
     dishCommand({type:'fractal', freq:hz.valueAsNumber, wave:btoa(String.fromCharCode(...bytes))});
   };
@@ -215,7 +218,7 @@
       if (!samples.some(value => value !== 0)) samples.set(buffer.getChannelData(0));
       source = buffer;
       status.textContent = 'Averaging overlapping grains…';
-      worker = new Worker('grain-worker.js');
+      worker = new Worker('grain-worker.js?v=mirror');
       worker.onmessage = event => {
         if (id !== request) return;
         worker.terminate();
