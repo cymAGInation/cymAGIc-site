@@ -165,6 +165,35 @@ function buttonText(ed) {
   });
 }
 
+/* Hide on site: the eye in a selected block's toolbar marks it data-hide. The live page's
+   <style id="cy-hide"> hides those for everyone; here they stay on screen, faded, so you can bring them back. */
+const EYE = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#e46bb8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1Q11.3 5 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+const isHidden = c => c.getAttributes()['data-hide'] !== undefined;
+function hideButton(c) {
+  const tb = c.get('toolbar');
+  if (!Array.isArray(tb) || c.get('type') === 'wrapper') return;
+  let item = tb.find(t => t.id === 'cy-hide');
+  if (!item) { item = { id: 'cy-hide', command: ed => toggleHide(ed, ed.getSelected()) }; tb.unshift(item); }
+  const off = isHidden(c);
+  item.label = off ? EYE_OFF : EYE;
+  item.attributes = { 'data-cy-hide': '', title: off ? 'Hidden on the live site. Click to show it again.' : 'Hide on the live site' };
+  return item;
+}
+// GrapesJS doesn't redraw a showing toolbar, so update the eye on screen as well.
+function paintHideButton(c) {
+  const item = c && hideButton(c);
+  if (!item) return;
+  for (const b of document.querySelectorAll('[data-cy-hide]')) { b.innerHTML = item.label; b.title = item.attributes.title; }
+}
+function toggleHide(ed, c) {
+  if (!c) return;
+  if (isHidden(c)) c.removeAttributes('data-hide'); else c.addAttributes({ 'data-hide': '' });
+  paintHideButton(c);
+  say(isHidden(c) ? 'Hidden on the live site (faded here so you can still find it). Save to put it live.'
+                  : 'Showing on the live site again. Save to put it live.');
+}
+
 async function init() {
   refresh();
   let text;
@@ -189,17 +218,22 @@ async function init() {
   editor.setStyle(css);
   editor.setComponents(html);
   siteBlocks(editor.BlockManager);
+  editor.getWrapper().onAll(hideButton);
+  editor.on('component:add', c => c.onAll(hideButton));
+  editor.on('component:selected', paintHideButton);
+  editor.on('undo redo', () => paintHideButton(editor.getSelected()));
 
   editor.on('load', () => {
     // the dish animation only runs on the live site; show a stand-in so it isn't blank here
     const d = editor.Canvas.getDocument();
     const st = d.createElement('style');
-    st.textContent = '#dish{background:radial-gradient(circle at 40% 35%,#c9d3ff,#2437B8 55%,#16215C)}';
+    st.textContent = '#dish{background:radial-gradient(circle at 40% 35%,#c9d3ff,#2437B8 55%,#16215C)}' +
+      '[data-hide]{opacity:.35!important;outline:2px dashed #C23A8F!important;outline-offset:-2px}';
     d.head.append(st);
     editor.UndoManager.clear();
     loaded = true; changed = false;
-    say(token ? 'Click anything to select it. Style it on the right. Drag blocks in from the right. Save puts it live.'
-              : 'Click anything to select it. Style it on the right. Connect GitHub to save straight to the site.');
+    say(token ? 'Click anything to select it. The eye on its toolbar hides it on the site. Save puts it live.'
+              : 'Click anything to select it. The eye on its toolbar hides it on the site. Connect GitHub to save straight to the site.');
     refresh();
   });
   editor.on('update component:add component:remove component:update style:property:update styleable:change',

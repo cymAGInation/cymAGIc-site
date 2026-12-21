@@ -84,6 +84,7 @@ html.cyed [data-ed]:focus{outline:2px solid #C23A8F;outline-offset:3px}
 html.cyed img:not([data-cyed]){cursor:pointer}
 html.cyed img:not([data-cyed]):hover{outline:3px solid #2437B8;outline-offset:2px}
 html.cyed body > [hidden]:not([data-cyed]){display:block!important;opacity:.3}
+html.cyed [data-hide]:not([data-cyed]){opacity:.3;outline:2px dashed #C23A8F;outline-offset:-2px}
 [data-cyed].cyed-bar,[data-cyed].cyed-bar *{all:revert;box-sizing:border-box;font:13px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 [data-cyed].cyed-bar{position:fixed;inset:0 0 auto 0;z-index:2147483000;background:#16215C;color:#fff;display:flex;align-items:center;gap:10px;padding:10px 14px;flex-wrap:wrap;box-shadow:0 2px 12px rgba(0,0,0,.25)}
 [data-cyed].cyed-bar b{font-weight:700;margin-right:4px}
@@ -284,7 +285,7 @@ function placeSecBar() {
   secBar.replaceChildren(
     $('button', { textContent: '↑ Up', onclick: () => moveSec(-1) }),
     $('button', { textContent: '↓ Down', onclick: () => moveSec(1) }),
-    $('button', { textContent: hoverSec.hidden ? 'Show' : 'Hide', onclick: toggleSec }));
+    $('button', { textContent: isOff(hoverSec) ? 'Show' : 'Hide', onclick: toggleSec }));
   secBar.hidden = false;
 }
 function moveSec(d) {
@@ -295,11 +296,15 @@ function moveSec(d) {
   refresh(); say('Unsaved changes.'); placeSecBar();
   hoverSec.scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
+// Hidden sections carry data-hide (the page's <style id="cy-hide"> hides them; the builder uses the same mark).
+// Older ones may still carry hidden.
+const isOff = el => el.hasAttribute('data-hide') || el.hidden;
+function setOff(el, off) { if (off) el.setAttribute('data-hide', ''); else { el.removeAttribute('data-hide'); el.removeAttribute('hidden'); } }
 function toggleSec() {
-  const i = sections(document.body).indexOf(hoverSec);
-  hoverSec.hidden = !hoverSec.hidden;
-  sectionOps.push({ op: 'hide', i, value: hoverSec.hidden });
-  refresh(); say(hoverSec.hidden ? 'Section hidden (shown faded while you edit). Unsaved.' : 'Section shown. Unsaved.');
+  const i = sections(document.body).indexOf(hoverSec), off = !isOff(hoverSec);
+  setOff(hoverSec, off);
+  sectionOps.push({ op: 'hide', i, value: off });
+  refresh(); say(off ? 'Section hidden (shown faded while you edit). Unsaved.' : 'Section shown. Unsaved.');
   placeSecBar();
 }
 
@@ -365,7 +370,7 @@ function buildHTML() {
   for (const s of sectionOps) {
     const list = sections(srcDoc.body);
     if (s.op === 'move') { if (s.j < s.i) list[s.j].before(list[s.i]); else list[s.j].after(list[s.i]); }
-    if (s.op === 'hide') { if (s.value) list[s.i].setAttribute('hidden', ''); else list[s.i].removeAttribute('hidden'); }
+    if (s.op === 'hide') setOff(list[s.i], s.value);
   }
   return '<!DOCTYPE html>\n' + srcDoc.documentElement.outerHTML + '\n';
 }
@@ -403,6 +408,8 @@ addEventListener('scroll', () => { if (!secBar.hidden) placeSecBar(); }, { passi
 
 document.head.append(css);
 document.documentElement.classList.add('cyed');
+const hideRule = document.getElementById('cy-hide');
+if (hideRule) hideRule.disabled = true;           // show hidden blocks (faded) while editing
 document.body.append(bar, secBar);
 new ResizeObserver(() => {
   const h = bar.offsetHeight;
