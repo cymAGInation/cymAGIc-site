@@ -762,8 +762,8 @@ function render(s) {
     $('live-status').textContent = 'You’re number ' + you.position + '. Turns last ' + L.turn_seconds + ' seconds.';
   } else {
     $('live-title').textContent = 'Drive the dish';
-    $('live-status').textContent = s.queue ? s.queue + ' in line. Turns last ' + L.turn_seconds + ' seconds.' :
-      'Nobody is driving. Take a turn.';
+    $('live-status').textContent = (F.freq ? 'On this frequency: ' + (+F.freq).toFixed(1).replace(/\.0$/, '') + ' Hz' : 'Nobody is driving.')
+      + (s.queue ? ' · ' + s.queue + ' in line' : '');
     if (was) say('Your turn is over. Thanks for driving the dish.');
   }
   $('live-play').textContent = playing && d.mode === 'tone' ? 'Playing' : 'Play tone';
