@@ -40,6 +40,12 @@ section{padding:22px 0}footer{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
 <p>Black unisex Gildan Softstyle 64000 · Front print</p>
 <p><strong>$19.99</strong> + $3.99 US shipping</p>
 <p id="note" role="status">Preparing your shirt mockup…</p>
+<label>Pattern cleanup<select id="cleanup" disabled>
+<option value="delicate" selected>Delicate · Keep more fine threads</option>
+<option value="balanced">Balanced · Cleaner gaps</option>
+<option value="crisp">Crisp · Boldest lines</option>
+</select></label>
+<small>Changing cleanup prepares a new print. Live captures may show a newer pattern.</small>
 <label>Size<select id="size" disabled><option value="">Choose size</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>2XL</option></select></label>
 <a id="buy" target="_blank" rel="noopener noreferrer" aria-disabled="true">Checkout ↗</a>
 <small>Checkout shows an example pattern. Match the design code above with the one at checkout. Your captured pattern will be printed.</small>
@@ -65,6 +71,11 @@ const service = 'https://cymagic-shirts.cymagic-shirts.workers.dev';
 const params = new URLSearchParams(location.hash.slice(1));
 const bench = params.get('bench');
 const capture = $('capture'), size = $('size'), buy = $('buy'), note = $('note'), save = $('save');
+const cleanup = $('cleanup');
+const cleanupOptions = ['delicate', 'balanced', 'crisp'];
+cleanup.value = cleanupOptions.includes(params.get('cleanup')) ? params.get('cleanup') : 'delicate';
+let sourceGallery = params.has('gallery');
+let renderedCleanup = cleanup.value;
 let design, version = 0;
 function resetLink(){
   version++;
@@ -87,33 +98,41 @@ async function show(id){
   document.querySelector('img').hidden = true;
   $('shirt-preview').hidden = false;
   design = id;
-  history.replaceState(null,'','#'+new URLSearchParams({bench,id}));
+  const state = new URLSearchParams({bench,id,cleanup: cleanup.value});
+  if(sourceGallery) for(const key of ['gallery','at','v']) state.set(key, params.get(key));
+  history.replaceState(null,'','#'+state);
+  renderedCleanup = cleanup.value;
   note.textContent = 'Design ' + id.slice(0,10) + ' · Captured from the live dish';
 }
 async function load(id, fromGallery = false){
+  sourceGallery = fromGallery;
   resetLink();
-  capture.disabled = save.disabled = size.disabled = true;
+  capture.disabled = save.disabled = size.disabled = cleanup.disabled = true;
   size.value = '';
   note.textContent = id ? 'Loading your pattern…' : 'Got it! Making the print-size version, about 20 seconds…';
   try {
     if(!id){
       if(!/^(https:\/\/jeffreys-macbook-pro\.tail14ba8e\.ts\.net|https:\/\/[a-z0-9-]+\.trycloudflare\.com)$/.test(bench)) throw Error('Invalid camera');
-      const selection = fromGallery ? new URLSearchParams({gallery: params.get('gallery'), at: params.get('at'), v: params.get('v')}) : null;
-      const frame = await read(bench + '/shirt.png' + (selection ? '?' + selection : ''), {}, 120000);   // the Mac makes the print-size version
+      const selection = new URLSearchParams({cleanup: cleanup.value});
+      if(fromGallery) for(const key of ['gallery','at','v']) selection.set(key, params.get(key));
+      const frame = await read(bench + '/shirt.png?' + selection, {}, 120000);   // the Mac makes the print-size version
       const response = await read(service+'/capture',{method:'POST',headers:{'Content-Type':'text/plain'},body:await frame.arrayBuffer()}, 60000);
       id = (await response.json()).id;
     }
     await show(id);
     if (fromGallery) note.textContent = 'Design ' + id.slice(0,10) + ' · Selected gallery photo at ' + params.get('gallery') + ' Hz';
   } catch {
+    cleanup.value = renderedCleanup;
     note.textContent = design ? 'Capture failed. Still using design '+design.slice(0,10)+'.' :
       (fromGallery ? 'Could not prepare this gallery photo. Return to the gallery and select it again.' : 'Example only. Return to the live dish and try again when the HD camera is ready.');
   } finally {
     capture.disabled = false;
+    cleanup.disabled = !bench;
     save.disabled = size.disabled = !design;
   }
 }
 capture.onclick = () => load();
+cleanup.onchange = () => load(null, sourceGallery);
 save.onclick = () => {
   const link = document.createElement('a');
   link.download = 'cymagic-'+design.slice(0,10)+'.png';
@@ -139,6 +158,6 @@ size.onchange = async () => {
     if(token === version) note.textContent = code + ' · Checkout unavailable. Select your size again to retry.';
   }
 };
-load(params.get('id'), !params.get('id') && params.has('gallery'));
+load(params.get('id'), params.has('gallery'));
 </script>
 </html>
