@@ -204,14 +204,20 @@ function syncGrainTurn(s) {
 const get = p => fetch(BENCH + p, { cache: 'no-store' }).then(r => r.json());
 const post = (p, o) => fetch(BENCH + p, { method: 'POST', headers: { 'Content-Type': 'application/json' },
                                            body: JSON.stringify(o || {}) }).then(r => r.json());
-const act = o => post('/act', Object.assign({ id: me }, o)).then(j => { if (!j.ok && !j.busy) say(String(j.error || '').replace(/It isn.t your turn\.?/, 'Someone else is playing right now.')); poll(); return j; })
+// The dish forgets anyone it has not heard from for 12 s (a phone that left the page, a restart).
+// Say hello again and carry on with what was pressed, instead of asking for a reload.
+let greeting = null;
+const again = o => (greeting = greeting || post('/hello').then(h => { me = h.id; }).finally(() => { greeting = null; }))
+  .then(() => /^(tone|fractal|stop)$/.test(o.type) ? post('/act', { id: me, type: 'join' }) : null)
+  .then(() => post('/act', Object.assign({}, o, { id: me })));
+const act = o => post('/act', Object.assign({ id: me }, o)).then(j => !j.ok && /rejoin/i.test(j.error || '') ? again(o) : j).then(j => { if (!j.ok && !j.busy) say(String(j.error || '').replace(/It isn.t your turn\.?/, 'Someone else is playing right now.')); poll(); return j; })
                                                           .catch(() => say('Could not reach the dish.'));
 grainCard?.addEventListener('dish-command', async event => {
   const {command, done, wait} = event.detail;
   if (!online) return done('The dish is offline right now.');
   // Not your turn yet: take one, and play the sound as soon as it starts.
   if (!lastState?.you.driving) {
-    if (command.type === 'stop') return done('Time’s up.');
+    if (command.type === 'stop') return done('You’re not playing the dish right now.');
     const joined = await act({type:'join'});
     if (!joined?.ok) return done(joined?.error || 'Could not reach the dish.');
     for (;;) {
@@ -320,7 +326,33 @@ async function fetcher(gen) {
 // HD: smooth 720p, 30 fps video (HLS) when the bench streams it; a few seconds behind
 let video = null, hls = null, hdTag = null, grabTimer = null;
 let hdFails = 0, hdNext = 0;                      // after a failed video, wait longer each time (5 s up to 1 min)
-function failHD() { hdNext = Date.now() + Math.min(60000, 5000 * 2 ** hdFails++); stopHD(); }
+function failHD() {
+  if (document.hidden) hdNext = 0;                // cut off because the page was left: not the video's fault
+  else hdNext = Date.now() + Math.min(60000, 5000 * 2 ** hdFails++);
+  stopHD();
+}
+// Leaving the page pauses the video, and a phone will not let a new one start until you are back.
+// So: none is started while away, coming back starts it again at once, and one that has stopped
+// moving is replaced instead of sitting there while the slow still pictures run.
+let hdT = -1, hdMoved = 0, awayAt = 0;            // where the video was, when it last moved, when the page was left
+function checkHD() {
+  if (document.hidden || !video) { hdMoved = Date.now(); return; }
+  if (video.paused) video.play().catch(() => {});  // hls.js hops a paused video along: that is not moving
+  else if (video.currentTime !== hdT) { hdT = video.currentTime; hdMoved = Date.now(); }
+  if (Date.now() - hdMoved > 10000) { hdMoved = Date.now(); failHD(); }
+}
+function backHD() {
+  if (document.hidden) { awayAt = awayAt || Date.now(); return; }
+  const away = awayAt ? Date.now() - awayAt : 0; awayAt = 0;
+  hdFails = 0; hdNext = 0; hdMoved = Date.now();
+  if (!online) probe();                           // do not wait for the next look, up to 15 s
+  if (!video) return;                             // the next poll starts it
+  if (away > 8000) stopHD();                      // long gone: a fresh one is quicker than catching up
+  else if (video.paused) video.play().catch(() => {});
+}
+document.addEventListener('visibilitychange', backHD);
+addEventListener('pageshow', e => { if (e.persisted) { awayAt = awayAt || 1; backHD(); } });
+document.addEventListener('pointerup', () => { if (video && video.paused) video.play().catch(() => {}); });   // a tap may start what the phone refused
 const fsBtn = document.createElement('button');
 fsBtn.className = 'fsbtn'; fsBtn.type = 'button'; fsBtn.textContent = '⛶ Full screen';
 fsBtn.onclick = () => document.fullscreenElement ? document.exitFullscreen() :
@@ -333,7 +365,8 @@ function loadHlsJs() {
     document.head.appendChild(sc); });
 }
 async function startHD() {
-  if (video) return;
+  if (video || document.hidden) return;
+  hdT = -1; hdMoved = Date.now();
   video = document.createElement('video');
   Object.assign(video, { muted: true, autoplay: true, playsInline: true });
   video.setAttribute('playsinline', ''); video.setAttribute('aria-label', 'Live HD video of the cymatics dish');
@@ -726,7 +759,7 @@ async function poll() {
     rtt = Math.round(performance.now() - t0);
     if (!s.online) { if (++misses >= 3) setOnline(false); return; }
     misses = 0; render(s);
-    if (s.hd && !video && Date.now() >= hdNext) startHD(); else if (!s.hd && video) stopHD();
+    if (s.hd && !video && Date.now() >= hdNext) startHD(); else if (!s.hd && video) stopHD(); else checkHD();
   } catch { if (++misses >= 3) setOnline(false); }   // one slow reply is not "offline"
 }
 
@@ -778,7 +811,7 @@ function render(s) {
     $('live-title').textContent = 'Drive the dish';
     $('live-status').textContent = (others && playingHz ? 'Someone is playing ' + playingHz + ' Hz · ' + mmss(s.turn_left) + ' left'
       : F.freq ? 'On this frequency: ' + hz(F.freq) + ' Hz' : 'The dish is quiet.') + (s.queue ? ' · ' + s.queue + ' in line' : '');
-    if (was) say('Time’s up. Thanks for playing the dish.');
+    if (was) say(playingHz && !others && !s.queue ? 'Your sound is still playing on the dish. Jump back in any time.' : '');
   }
   $('live-play').textContent = playing && d.mode === 'tone' ? 'Playing' : 'Play tone';
 }
