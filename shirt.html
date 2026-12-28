@@ -45,7 +45,7 @@ section{padding:22px 0}footer{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
 <option value="balanced">Balanced · Cleaner gaps</option>
 <option value="crisp">Crisp · Boldest lines</option>
 </select></label>
-<small>Changing cleanup prepares a new print. Live captures may show a newer pattern.</small>
+<small>Changing cleanup prepares a new print. Live captures may show a newer pattern. <a href="index.html#gallery">Choose a saved gallery photo ↗</a></small>
 <label>Size<select id="size" disabled><option value="">Choose size</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>2XL</option></select></label>
 <a id="buy" target="_blank" rel="noopener noreferrer" aria-disabled="true">Checkout ↗</a>
 <small>Checkout shows an example pattern. Match the design code above with the one at checkout. Your captured pattern will be printed.</small>
@@ -69,7 +69,7 @@ function draw(print, canvas = $('shirt-preview'), ctx = canvas.getContext('2d'))
 
 const service = 'https://cymagic-shirts.cymagic-shirts.workers.dev';
 const params = new URLSearchParams(location.hash.slice(1));
-const bench = params.get('bench');
+const bench = params.get('bench') || 'https://jeffreys-macbook-pro.tail14ba8e.ts.net';
 const capture = $('capture'), size = $('size'), buy = $('buy'), note = $('note'), save = $('save');
 const cleanup = $('cleanup');
 const cleanupOptions = ['delicate', 'balanced', 'crisp'];
@@ -132,7 +132,7 @@ async function load(id, fromGallery = false){
   }
 }
 capture.onclick = () => load();
-cleanup.onchange = () => load(null, sourceGallery);
+cleanup.onchange = () => { if(design) return load(null, sourceGallery); };
 save.onclick = () => {
   const link = document.createElement('a');
   link.download = 'cymagic-'+design.slice(0,10)+'.png';
@@ -158,6 +158,12 @@ size.onchange = async () => {
     if(token === version) note.textContent = code + ' · Checkout unavailable. Select your size again to retry.';
   }
 };
-load(params.get('id'), params.has('gallery'));
+if(params.has('id') || params.has('gallery')) {
+  load(params.get('id'), params.has('gallery'));
+} else {
+  shirtPhotoReady.catch(() => { note.textContent = 'Shirt photo unavailable. Please reload.'; });
+  capture.disabled = cleanup.disabled = false;
+  note.textContent = 'Choose your cleanup, then capture a pattern while the dish is playing. You can also select a saved photo from the live dish gallery.';
+}
 </script>
 </html>
