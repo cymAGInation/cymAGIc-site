@@ -60,7 +60,7 @@ function render() {
   $('download-layout').hidden = mode === 'artwork' || mode === 'shirt';
   for(const name of ['artwork','shirt','sticker','background']) $(name+'-controls').hidden = name !== mode;
   document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed',String(b.dataset.mode === mode)));
-  const captions = {artwork:'Checkerboard means transparent. Preview backgrounds are not included in your artwork PNG.',shirt:'Shirt mockup. Continue to the shirt page for sizing and checkout.',sticker:'Round black sticker layout. Transparent outside the circle. Download for your preferred printer.',background:'Background composition. Download includes the background; your master PNG stays transparent.'};
+  const captions = {artwork:'Checkerboard = transparent.',shirt:'Shirt preview.',sticker:'Sticker PNG: transparent outside the circle.',background:'Layout PNG includes the background.'};
   $('caption').textContent = captions[mode];
   canvas.setAttribute('aria-label', {artwork:'Full-size transparent cymatic artwork',shirt:'Cymatic artwork on a black shirt',sticker:'Round black sticker with cymatic artwork',background:'Cymatic artwork over a custom background'}[mode]);
   if(!master) return;
@@ -89,7 +89,7 @@ function render() {
 async function setMode(value) {
   if(value === 'shirt' && !shirtImage) {
     try { shirtImage = await imageAt('gildan-64000-black.jpg'); }
-    catch { status.textContent = 'Shirt mockup could not load. Your transparent artwork is still available.';return; }
+    catch { status.textContent = 'Could not load shirt preview.';return; }
   }
   mode = value;render();
 }
@@ -107,7 +107,7 @@ function showMaster(art) {
   $('placeholder').hidden = true; canvas.hidden = false;
   $('art-code').textContent = art.image.naturalWidth+' × '+art.image.naturalHeight+' PNG · '+art.cleanup+' · Design '+art.id.slice(0,10);
   render();updateShirtLink();
-  status.textContent = 'Your transparent artwork is ready. Download it or choose a layout below.';
+  status.textContent = 'Ready.';
 }
 async function createArtwork(existingId) {
   if(busy) return;
@@ -115,9 +115,9 @@ async function createArtwork(existingId) {
   const key = sourceKey(selectedSource)+'/'+selectedCleanup;
   setBusy(true);
   const started = Date.now();
-  status.textContent = existingId ? 'Loading your transparent artwork…' : 'Removing the background and preparing print-size artwork… Usually 30–60 seconds.';
+  status.textContent = existingId ? 'Loading…' : 'Removing background… Usually 30–60 seconds.';
   const timer = setInterval(() => {
-    if(!existingId) status.textContent = 'Preparing artwork… '+Math.floor((Date.now()-started)/1000)+' seconds elapsed. Keep this page open.';
+    if(!existingId) status.textContent = 'Processing… '+Math.floor((Date.now()-started)/1000)+'s';
   },1000);
   try {
     let art = selectedSource && !existingId ? cache.get(key) : null;
@@ -128,7 +128,7 @@ async function createArtwork(existingId) {
         const q = new URLSearchParams({cleanup:selectedCleanup});
         if(selectedSource) for(const k of ['gallery','at','v']) q.set(k,selectedSource[k]);
         const frame = await read(bench+'/shirt.png?'+q,{},120000);
-        status.textContent = 'Background removed. Saving your reusable artwork…';
+        status.textContent = 'Saving PNG…';
         const result = await read(SERVICE+'/capture',{method:'POST',headers:{'Content-Type':'text/plain'},body:await frame.arrayBuffer()},60000);
         id = (await result.json()).id;
       }
@@ -138,12 +138,12 @@ async function createArtwork(existingId) {
     showMaster(art);
   } catch {
     if(master) {cleanup.value=master.cleanup;source.value=sourceKey(master.source);}
-    status.textContent = selectedSource ? 'Could not prepare this saved photo. Select it again from the gallery and retry.' : 'Could not capture a clear pattern. Play a frequency on the dish or choose a saved gallery photo.';
+    status.textContent = selectedSource ? 'Could not load this photo. Reselect it from the gallery.' : 'No clear pattern. Play a frequency or select a gallery photo.';
   } finally {clearInterval(timer);setBusy(false);}
 }
 prepare.onclick = () => createArtwork();
 cleanup.onchange = () => { if(master) return createArtwork(); };
-source.onchange = () => {status.textContent='Photo selected. Create artwork to use it. Changing cleanup on the live dish takes a fresh photo.';};
+source.onchange = () => {status.textContent='Photo selected. Click Remove background.';};
 document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
 document.querySelectorAll('[data-swatch]').forEach(b => b.onclick = () => {
   swatch=b.dataset.swatch;document.querySelectorAll('[data-swatch]').forEach(v=>v.setAttribute('aria-pressed',String(v===b)));render();
@@ -157,7 +157,7 @@ $('background-file').onchange = async () => {
   if(!['image/png','image/jpeg','image/webp'].includes(file.type) || file.size>20*1024*1024) {status.textContent='Choose a PNG, JPEG or WebP background under 20 MB.';return;}
   const url = URL.createObjectURL(file);
   try {customBackground=await imageAt(url);$('background-style').querySelector('[value="custom"]').disabled=false;$('background-style').value='custom';render();}
-  catch {status.textContent='That background could not be opened. Please choose another image.';}
+  catch {status.textContent='Could not open that image.';}
   finally {URL.revokeObjectURL(url);}
 };
 async function loadGallery() {
@@ -168,8 +168,8 @@ async function loadGallery() {
       const value=sourceKey(item);
       if(!Array.from(source.options).some(o=>o.value===value))addSource(value,item.gallery+' Hz · Saved photo');
     }
-    $('source-note').textContent=data.photos.length ? 'Saved photos keep the same pattern when you change cleanup.' : 'No saved photos yet. Play a frequency to make a pattern.';
-  } catch {$('source-note').textContent='Gallery unavailable right now. You can still load an existing design or retry a live capture.';}
+    $('source-note').textContent=data.photos.length ? 'Saved photo: fixed frame. Live dish: new capture.' : 'No saved photos yet.';
+  } catch {$('source-note').textContent='Gallery unavailable.';}
 }
 loadGallery();
 if(params.has('id') || sourceFromHash)createArtwork(params.get('id'));

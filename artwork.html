@@ -3,42 +3,40 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Your cymatic artwork · cymAGIc</title>
+<title>Artwork · cymAGIc</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f4f3ed;color:#202736;font:16px/1.55 system-ui,sans-serif}header,main{width:min(1180px,92%);margin:auto}header{padding:24px 0;display:flex;justify-content:space-between;border-bottom:1px solid #d7d8cf}a{color:inherit}header a{text-decoration:none}.brand{font-weight:800;font-size:23px}main{padding:35px 0 60px}.eyebrow{text-transform:uppercase;letter-spacing:.14em;font-size:12px;color:#5e6a57}h1{font-size:clamp(28px,4vw,46px);line-height:1.15;margin:8px 0 12px;letter-spacing:-.04em}.intro{max-width:650px;color:#5a6264;margin:0 0 25px}.workspace{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(290px,1fr);gap:30px;align-items:start}.viewer{border:1px solid #d7d8cf;border-radius:20px;overflow:hidden;min-height:280px;aspect-ratio:1;background-color:#292d31;background-image:linear-gradient(45deg,#373b3e 25%,transparent 25%),linear-gradient(-45deg,#373b3e 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#373b3e 75%),linear-gradient(-45deg,transparent 75%,#373b3e 75%);background-size:32px 32px;background-position:0 0,0 16px,16px -16px,-16px 0;display:grid;place-items:center}.viewer.black{background:#111318}.viewer.light{background:#eeeae1}.viewer.shirt{aspect-ratio:4/5;background:white}.viewer canvas{width:100%;height:auto;display:block}.placeholder{color:#e5e8e2;max-width:260px;text-align:center;padding:25px}button,select,.button{font:inherit;border:1px solid #b7bfb6;border-radius:12px;padding:11px 14px;background:#fff;color:inherit;cursor:pointer;text-decoration:none}button:disabled,select:disabled,.button[aria-disabled=true]{opacity:.45;cursor:default;pointer-events:none}.primary{background:#243d30;color:white;border-color:#243d30;width:100%}.controls{background:#fff;border:1px solid #d7d8cf;border-radius:20px;padding:24px}.controls h2{font-size:19px;margin:0 0 16px}.controls label{display:block;font-weight:600;font-size:14px;margin:15px 0 6px}.controls select{width:100%}.controls .primary{margin:18px 0 10px}.muted,small{font-size:13px;color:#68716c;display:block}.status{font-size:14px;min-height:44px;margin:15px 0;color:#374b40}.status.busy:before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:#729879;margin-right:8px;animation:pulse 1s infinite alternate}@keyframes pulse{to{opacity:.25}}.tabs,.swatches,.actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.tabs button[aria-pressed=true],.swatches button[aria-pressed=true]{background:#243d30;color:white;border-color:#243d30}.tabs button{font-size:14px;flex:1}.caption{font-size:13px;color:#68716c;margin:8px 0 18px}.actions .button,.actions button{flex:1;text-align:center}.details{border-top:1px solid #e1e4dc;margin-top:22px;padding-top:18px}input[type=file]{max-width:100%;font:inherit;font-size:14px}input[type=range]{width:100%}[hidden]{display:none!important}#art-code{overflow-wrap:anywhere}.layout-note{padding:13px;border-radius:12px;background:#f1f4ee;font-size:14px}.view-controls{margin:15px 0}#shirt-link{display:block;text-align:center;margin-top:15px}.back-link{font-size:14px}@media(max-width:760px){.workspace{grid-template-columns:1fr;gap:20px}main{padding-top:22px}.controls{padding:20px}.tabs button{padding:10px 7px}.viewer{max-height:none}header{padding:18px 0}}
+*{box-sizing:border-box}body{margin:0;background:#f4f3ed;color:#202736;font:16px/1.55 system-ui,sans-serif}header,main{width:min(1180px,92%);margin:auto}header{padding:24px 0;display:flex;justify-content:space-between;border-bottom:1px solid #d7d8cf}a{color:inherit}header a{text-decoration:none}.brand{font-weight:800;font-size:23px}main{padding:35px 0 60px}.eyebrow{text-transform:uppercase;letter-spacing:.14em;font-size:12px;color:#5e6a57}h1{font-size:24px;line-height:1.2;margin:0 0 20px;letter-spacing:-.02em}.intro{max-width:650px;color:#5a6264;margin:0 0 25px}.workspace{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(290px,1fr);gap:30px;align-items:start}.viewer{border:1px solid #d7d8cf;border-radius:20px;overflow:hidden;min-height:280px;aspect-ratio:1;background-color:#292d31;background-image:linear-gradient(45deg,#373b3e 25%,transparent 25%),linear-gradient(-45deg,#373b3e 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#373b3e 75%),linear-gradient(-45deg,transparent 75%,#373b3e 75%);background-size:32px 32px;background-position:0 0,0 16px,16px -16px,-16px 0;display:grid;place-items:center}.viewer.black{background:#111318}.viewer.light{background:#eeeae1}.viewer.shirt{aspect-ratio:4/5;background:white}.viewer canvas{width:100%;height:auto;display:block}.placeholder{color:#e5e8e2;max-width:260px;text-align:center;padding:25px}button,select,.button{font:inherit;border:1px solid #b7bfb6;border-radius:12px;padding:11px 14px;background:#fff;color:inherit;cursor:pointer;text-decoration:none}button:disabled,select:disabled,.button[aria-disabled=true]{opacity:.45;cursor:default;pointer-events:none}.primary{background:#243d30;color:white;border-color:#243d30;width:100%}.controls{background:#fff;border:1px solid #d7d8cf;border-radius:20px;padding:24px}.controls h2{font-size:19px;margin:0 0 16px}.controls label{display:block;font-weight:600;font-size:14px;margin:15px 0 6px}.controls select{width:100%}.controls .primary{margin:18px 0 10px}.muted,small{font-size:13px;color:#68716c;display:block}.status{font-size:14px;min-height:44px;margin:15px 0;color:#374b40}.status.busy:before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:#729879;margin-right:8px;animation:pulse 1s infinite alternate}@keyframes pulse{to{opacity:.25}}.tabs,.swatches,.actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.tabs button[aria-pressed=true],.swatches button[aria-pressed=true]{background:#243d30;color:white;border-color:#243d30}.tabs button{font-size:14px;flex:1}.caption{font-size:13px;color:#68716c;margin:8px 0 18px}.actions .button,.actions button{flex:1;text-align:center}.details{border-top:1px solid #e1e4dc;margin-top:22px;padding-top:18px}input[type=file]{max-width:100%;font:inherit;font-size:14px}input[type=range]{width:100%}[hidden]{display:none!important}#art-code{overflow-wrap:anywhere}.layout-note{padding:13px;border-radius:12px;background:#f1f4ee;font-size:14px}.view-controls{margin:15px 0}#shirt-link{display:block;text-align:center;margin-top:15px}.back-link{font-size:14px}@media(max-width:760px){.workspace{grid-template-columns:1fr;gap:20px}main{padding-top:22px}.controls{padding:20px}.tabs button{padding:10px 7px}.viewer{max-height:none}header{padding:18px 0}}
 </style>
 <header><a class="brand" href="index.html">cymAGIc</a><a href="https://galaxyfrog.org/">Galaxy Frog ↗</a></header>
 <main>
-<div class="eyebrow">Your pattern, anywhere</div>
-<h1>Start with the artwork.</h1>
-<p class="intro">Remove the water and dish, keep the fine threads. Download your transparent design, then choose what to make with it.</p>
+<h1>Artwork</h1>
 <div class="workspace">
 <div>
-<div class="viewer" id="viewer"><div id="placeholder" class="placeholder">Choose a saved pattern or capture the live dish to create your artwork.</div><canvas id="preview" width="1200" height="1200" aria-label="Full-size cymatic artwork preview" hidden></canvas></div>
+<div class="viewer" id="viewer"><div id="placeholder" class="placeholder">Select a photo.</div><canvas id="preview" width="1200" height="1200" aria-label="Full-size cymatic artwork preview" hidden></canvas></div>
 <div class="swatches" id="swatches" aria-label="Preview background"><button type="button" data-swatch="checker" aria-pressed="true">Transparency</button><button type="button" data-swatch="black" aria-pressed="false">Black</button><button type="button" data-swatch="light" aria-pressed="false">Light</button></div>
-<p class="caption" id="caption">Checkerboard means transparent. Preview backgrounds are not included in your artwork PNG.</p>
+<p class="caption" id="caption">Checkerboard = transparent.</p>
 <div class="actions"><button id="download" disabled>Download transparent PNG</button><button id="download-layout" disabled hidden>Download layout PNG</button></div>
-<small id="art-code">The same artwork can be reused across products.</small>
+<small id="art-code"></small>
 </div>
 <aside class="controls">
-<h2>1. Clean your pattern</h2>
+<h2>Background removal</h2>
 <label for="source">Photo</label><select id="source"><option value="live">Live dish</option></select>
-<small id="source-note">Loading saved gallery photos…</small>
-<label for="cleanup">Background removal</label><select id="cleanup"><option value="delicate">Delicate · More fine threads</option><option value="balanced">Balanced · Cleaner gaps</option><option value="crisp">Crisp · Boldest lines</option></select>
-<button type="button" id="prepare" class="primary">Create transparent artwork</button>
-<small>Processing can take 30–60 seconds. Layout changes are instant once your artwork is ready.</small>
-<p id="status" class="status" role="status" aria-live="polite">Choose a photo and a cleanup setting.</p>
-<a class="back-link" href="index.html#gallery">Browse the live gallery ↗</a>
+<small id="source-note">Loading gallery…</small>
+<label for="cleanup">Background removal</label><select id="cleanup"><option value="delicate">Delicate</option><option value="balanced">Balanced</option><option value="crisp">Crisp</option></select>
+<button type="button" id="prepare" class="primary">Remove background</button>
+<small>Processing: about 30–60 seconds.</small>
+<p id="status" class="status" role="status" aria-live="polite"></p>
+<a class="back-link" href="index.html#gallery">Gallery ↗</a>
 <div class="details">
-<h2>2. Choose what to make</h2>
+<h2>Preview</h2>
 <div class="tabs" role="group" aria-label="Artwork destination"><button type="button" data-mode="artwork" aria-pressed="true">Artwork</button><button type="button" data-mode="shirt" aria-pressed="false">Shirt</button><button type="button" data-mode="sticker" aria-pressed="false">Sticker</button><button type="button" data-mode="background" aria-pressed="false">Background</button></div>
-<div id="artwork-controls" class="layout-note">Your master PNG has no background. Use it with any product editor, printer, or design app.</div>
-<div id="shirt-controls" hidden><p class="layout-note">Preview on the black Gildan tee. Continue with this exact artwork to choose a size and checkout.</p><a id="shirt-link" class="button primary" aria-disabled="true">Continue to shirt ↗</a></div>
-<div id="sticker-controls" hidden><p class="layout-note">Round black sticker layout with your pattern on top. Download the PNG for a sticker printer. Sticker ordering is not available here yet.</p></div>
+<div id="artwork-controls"></div>
+<div id="shirt-controls" hidden><p class="layout-note">Black Gildan 64000.</p><a id="shirt-link" class="button primary" aria-disabled="true">Continue to shirt ↗</a></div>
+<div id="sticker-controls" hidden><p class="layout-note">Round black sticker. PNG export only.</p></div>
 <div id="background-controls" hidden>
 <label for="background-style">Background</label><select id="background-style"><option value="midnight">Midnight</option><option value="sunset">Sunset</option><option value="custom" disabled>Uploaded image</option></select>
-<label for="background-file">Upload a background, including AI art</label><input id="background-file" type="file" accept="image/png,image/jpeg,image/webp">
-<small>Your background stays in this browser. This step places your real cymatic over it; it does not generate an AI image.</small>
+<label for="background-file">Upload background</label><input id="background-file" type="file" accept="image/png,image/jpeg,image/webp">
+<small>PNG, JPEG or WebP. Processed locally.</small>
 <label for="art-size">Pattern size</label><input id="art-size" type="range" min="20" max="95" value="72">
 </div>
 </div>
