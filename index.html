@@ -427,14 +427,14 @@ const tel = document.createElement('div'); tel.className = 'telem'; tel.hidden =
 const sec = (id, title, body) => '<div class="tsec" id="' + id + '"><h4>' + title + '</h4>' + body + '</div>';
 const bar = (id, label, cls) => '<div class="tr"><span class="k">' + label + '</span><span class="tb ' + cls + '"><i id="' + id + '"></i></span><span class="n" id="' + id + '-n">–</span></div>';
 tel.innerHTML =
-  sec('t-learn', 'LEARNER', bar('t-def', 'DEFINITION', 'g') + bar('t-still', 'STILLNESS', 'b') + bar('t-mot', 'MOTION', 'o') + bar('t-amp', 'DRIVE', 'c') +
+  sec('t-learn', 'PHYSICS LEARNER', bar('t-def', 'DEFINITION', 'g') + bar('t-still', 'STILLNESS', 'b') + bar('t-mot', 'MOTION', 'o') + bar('t-amp', 'DRIVE', 'c') +
       '<div class="tline tdim" id="t-learn-x">–</div>') +
   sec('t-phys', 'PHYSICS', '<div class="tline" id="t-phys-x">–</div><div class="tline tdim" id="t-geom-x"></div>') +
   sec('t-vis', 'VISION', '<div class="tline" id="t-vis-x">–</div><div class="tline eq" id="t-eq-x"></div>') +
   sec('t-modes', 'MODES OF THE DISH', '<div class="tline" id="t-modes-x">–</div>') +
   sec('t-kinds', 'KINDS', '<div class="tline" id="t-kinds-x">–</div>') +
   sec('t-flow', 'FLOW', '<div class="tline" id="t-flow-x">–</div><div class="tline tdim" id="t-score-x"></div>') +
-  '<div class="tsec tlog"><h4>LEARNER DECISIONS</h4><div id="t-log"><div>–</div></div></div>';
+  '<div class="tsec tlog"><h4>PHYSICS LEARNER DECISIONS</h4><div id="t-log"><div>–</div></div></div>';
 // On a wide screen it lives in the HUD's own column beside the water; on a phone, under the picture.
 const hpanel = hud.querySelector('.hpanel'), wide = matchMedia('(min-width: 700px)');
 let graphsShown = false;                          // the finder's graphs replace the text readouts
@@ -576,7 +576,7 @@ const GRAPH_WORDS = {
   neurons: 'The water as a live network, made by ChatGPT (water_neurons.py). 49 spots on the dish are pooled into 12 regions. The left column lights up with how much texture each region has, the middle with how much it just changed, and the three readout nodes on the right sum up texture, change and how much of the water is flashing. The lines are drawn between things measured at the same time; they are not trained weights. It watches only and never steers the sound.',
   ranking: 'The frequencies tried this run, best first. The number after @ is the volume where it did best, and the bar is how good the pattern was. LOCK rows are frequencies where a pattern was held.',
 };
-const GRAPHS = [['learner', 'Learner'], ['stability', 'Amplitude vs stability'], ['mask', 'Masked view'],
+const GRAPHS = [['learner', 'Physics learner'], ['stability', 'Amplitude vs stability'], ['mask', 'Masked view'],
                 ['barcodes', 'Persistence barcodes'], ['redraw', 'Equation redraw'], ['ranking', 'Resonance ranking'], ['neurons', 'Water network'], ['shirt', 'Make a shirt']];
 // The eighth tile: a frog next to a plain black tee with a simple cymatic on it, no words; it opens the
 // shirt maker (Galaxy Frog's shop when the dish is off).
@@ -625,7 +625,9 @@ const DRAW = {
     c.textAlign = 'start';
   },
   learner(c, w, h, d, big) {
-    const L = d.learner || {}; let y = label(c, w, h, 'learner' + (L.phase ? ' · ' + L.phase.toLowerCase() : ''));
+    const L = d.learner || {}; let name = 'physics learner' + (L.phase ? ' · ' + L.phase.toLowerCase() : '');
+    font(c, Math.max(7, Math.min(12, h / 7))); if (c.measureText(name.toUpperCase()).width > w - 8) name = 'physics learner';   // a phone's small tile has no room for the phase
+    let y = label(c, w, h, name);
     const bars = [['definition', L.def, '#4caf50'], ['stillness', L.still, '#4c9be8'], ['motion', L.motion == null ? null : Math.min(1, L.motion / .4), '#ff8a3d']];
     const bh = Math.max(2, Math.min(8, h / 16)), lw = big ? 90 : 0;
     font(c, Math.max(7, bh + 3));
