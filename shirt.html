@@ -36,6 +36,7 @@ section{padding:22px 0}footer{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
 <footer><button id="capture" disabled>Capture live dish</button><button id="save" disabled>Save preview</button></footer>
 </div>
 <section>
+<a id="artwork-link" href="artwork.html">← View transparent artwork</a>
 <h1>Custom cymAGIc tee</h1>
 <p>Black unisex Gildan Softstyle 64000 · Front print</p>
 <p><strong>$19.99</strong> + $3.99 US shipping</p>
@@ -101,6 +102,7 @@ async function show(id){
   const state = new URLSearchParams({bench,id,cleanup: cleanup.value});
   if(sourceGallery) for(const key of ['gallery','at','v']) state.set(key, params.get(key));
   history.replaceState(null,'','#'+state);
+  $('artwork-link').href = 'artwork.html#' + state;
   renderedCleanup = cleanup.value;
   note.textContent = 'Design ' + id.slice(0,10) + ' · Captured from the live dish';
 }
