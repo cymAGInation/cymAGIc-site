@@ -718,6 +718,59 @@ function eqTell(head) {                            // with every message of the 
   const tile = [...graphGrid.children].find(b => b.dataset.key === 'redraw'), step = () => { if (eqFade && performance.now() - eqFade.t >= EQ_GLIDE) eqFade = null; drawGraph(tile.firstChild, 'redraw', false); if (eqFade) setTimeout(step, 50); };
   if (tile && idle) step(); if (graphOpen === 'redraw') drawGraph(graphBox.querySelector(':scope > canvas'), 'redraw', true);
 }
+// The physics learner glides: new numbers come about once a second, and what is drawn follows them on a soft spring that
+// never overshoots, so it trails the water by about half a second. (The barcodes show each reading as it comes.)
+const GLIDE = 4;                                   // how quickly it follows, per second
+const glides = { at: 0, on: false, seen: true, raw: [], answers: [], base: 0, first: 0 };
+function aim(S, to) {                              // send the numbers of S to `to`; they start there if there were none
+  if (!S || S.to.length !== to.length) return { x: Float64Array.from(to), v: new Float64Array(to.length), to: Float64Array.from(to) };
+  S.to.set(to); return S;
+}
+function glide(S, w, dt) {                         // one step of the spring, exact for any dt; how far there still is to go
+  if (!S) return 0; const k = Math.exp(-w * dt); let far = 0;
+  for (let i = 0; i < S.x.length; i++) { const e = S.x[i] - S.to[i], a = (S.v[i] + w * e) * dt; S.x[i] = S.to[i] + (e + a) * k; S.v[i] = (S.v[i] - w * a) * k; far = Math.max(far, Math.abs(S.x[i] - S.to[i]), Math.abs(S.v[i]) / w); }
+  return far;
+}
+function glidePlace(key, v) {                      // a marker: slides while it is there, fades when it goes
+  const m = glides[key] || (glides[key] = { at: aim(null, [v || 0]), on: aim(null, [v == null ? 0 : 1]) });
+  if (v == null) { m.on.to[0] = 0; return; }
+  if (m.on.x[0] < .02) { m.at.x[0] = v; m.at.v[0] = 0; } m.at.to[0] = v; m.on.to[0] = 1;
+}
+function glideTell(d) {                            // the newest numbers
+  const G = glides, L = d.learner || {}, A = L.amps || [], mp = L.map;
+  G.three = aim(G.three, [L.def || 0, L.still || 0, Math.min(1, (L.motion || 0) / .4)]);
+  if (mp && mp.amps.length > 1) {
+    const all = mp.amps.length; if (!G.grid || G.grid.length !== all || G.grid[0] !== mp.amps[0] || G.grid[all - 1] !== mp.amps[all - 1]) G.worth = G.wall = G.axis = null;
+    const lo = mp.amps[0], tried = Math.max(...mp.amps.map((a, i) => mp.value[i] ? a : 0), ...A, mp.target || 0, L.amp || 0), most = Math.max(1e-6, ...mp.value.map(v => Math.abs(v || 0)));
+    G.grid = mp.amps; G.axis = aim(G.axis, [Math.min(mp.amps[all - 1], Math.max(lo + .15, tried * 1.12))]);
+    G.worth = aim(G.worth, mp.value.map(v => (v || 0) / most)); G.wall = aim(G.wall, mp.avoid.map(v => v ? 1 : 0));
+    glidePlace('target', mp.target); glidePlace('level', L.amp || null);
+  } else G.grid = null;
+  const P = G.raw; let s = 0; while (s < P.length && !(A.length >= P.length - s && P.slice(s).every((a, i) => a === A[i]))) s++;
+  if (!P.length || P.length - s < Math.min(4, P.length)) { G.answers = [...A]; G.base = G.first = 0; G.span = null; G.line = null; }       // another search: its line fades in
+  else { G.answers.push(...A.slice(P.length - s)); G.first += s; }                                // the same one: new answers come in from the right
+  G.raw = A; G.span = aim(G.span, [G.first, G.first + A.length - 1, Math.max(.05, ...A)]); if (!G.line) G.line = aim(null, [0]); G.line.to[0] = 1;
+}
+function glideStep() {                             // bring everything to this moment; is anything still under way?
+  const G = glides, now = performance.now(), dt = Math.min(5, (now - G.at) / 1000); G.at = now; let far = 0;
+  for (const S of [G.three, G.axis, G.worth, G.wall, G.line, G.target && G.target.at, G.target && G.target.on, G.level && G.level.at, G.level && G.level.on]) far = Math.max(far, glide(S, GLIDE, dt));
+  far = Math.max(far, glide(G.span, GLIDE, dt) / 40);
+  if (G.span) while (G.base + 2 < G.span.x[0]) { G.answers.shift(); G.base++; }
+  return far > 4e-4;
+}
+function glideDraw() {                             // its tile, or the big one if it is open
+  const big = graphBox.open && graphOpen === 'learner';
+  if (glides.seen && !graphBox.open) for (const b of graphGrid.children) if (b.dataset.key === 'learner') drawGraph(b.firstChild, 'learner', false);
+  if (big) drawGraph(graphBox.querySelector(':scope > canvas'), 'learner', true);
+  return big || glides.seen && !graphBox.open;
+}
+function glideRun() {                              // about 30 pictures a second (60 in the big box), only while something moves and is in sight
+  if (glides.on) return; glides.on = true;
+  const turn = now => { if (now - glides.at < (graphBox.open ? 12 : 28)) return requestAnimationFrame(turn);
+    const moves = glideStep(), shown = glideDraw(); if (moves && shown && !document.hidden) requestAnimationFrame(turn); else glides.on = false; };
+  requestAnimationFrame(turn);
+}
+new IntersectionObserver(e => { glides.seen = e[e.length - 1].isIntersecting; if (glides.seen) glideRun(); }, { rootMargin: '80px' }).observe(graphGrid);
 const DRAW = {
   shirt(c, w, h) {
     const s = Math.min(h * .9, w * .5), y = h / 2, f = s * FROG_SIZE, gap = s * .06;
@@ -732,7 +785,7 @@ const DRAW = {
     const L = d.learner || {}; let name = 'physics learner' + (L.phase ? ' · ' + L.phase.toLowerCase() : '');
     font(c, Math.max(7, Math.min(12, h / 7, w / 9))); if (c.measureText(name.toUpperCase()).width > w - 8) name = 'physics learner';   // a phone's small tile has no room for the phase
     let y = label(c, w, h, name) + (big ? 8 : 0);
-    const bars = [['definition', L.def, '#4caf50'], ['stillness', L.still, '#4c9be8'], ['motion', L.motion == null ? null : Math.min(1, L.motion / .4), '#ff8a3d']];
+    const G = glides, T = G.three ? G.three.x : [0, 0, 0], bars = [['definition', T[0], '#4caf50'], ['stillness', T[1], '#4c9be8'], ['motion', T[2], '#ff8a3d']];
     const bh = Math.max(2, Math.min(8, h / 16)), lw = big ? 90 : 0;
     for (const [n, v, col] of bars) {
       if (big) { font(c, 12); c.fillStyle = '#9fdcea'; c.fillText(n, 6, y - 2); }
@@ -741,23 +794,24 @@ const DRAW = {
       y += bh + (big ? 11 : h < 40 ? 1.5 : 3);
     }
     const words = (text, at) => { font(c, 11); c.fillStyle = '#7fa9bd'; c.fillText(text, 6, at); };
-    const mp = L.map, A = L.amps || [], pad = big ? 10 : 4, x0 = pad, x1 = w - pad, foot = big ? 18 : 0;
+    const A = G.answers, pad = big ? 10 : 4, x0 = pad, x1 = w - pad, foot = big ? 18 : 0;
     if (big) { y += 6; words('how well each volume worked', y); y += 18; }
     const mid = y + (h - y) * (big ? .52 : .62) - foot, y1 = h - (big ? 8 : 3);
-    if (mp && mp.amps.length > 1) {                 // the map of the dish: worth per drive level, as far up as it has been
-      const all = mp.amps.length, tried = Math.max(...mp.amps.map((a, i) => mp.value[i] ? a : 0), ...A, mp.target || 0, L.amp || 0);
-      const lo = mp.amps[0], hi = Math.min(mp.amps[all - 1], Math.max(lo + .15, tried * 1.12)), X = a => x0 + (x1 - x0) * Math.max(0, Math.min(1, (a - lo) / (hi - lo || 1)));
-      const vmax = Math.max(1e-6, ...mp.value.map(v => Math.abs(v || 0))), bw = Math.max(1, X(mp.amps[1]) - X(mp.amps[0]) + .5);
-      mp.amps.forEach((a, i) => { if (a > hi) return; const v = mp.value[i] || 0, hh = (mid - y - 2) * Math.abs(v) / vmax;
-        c.fillStyle = mp.avoid[i] ? '#c0392b88' : v >= 0 ? '#8f7fd0aa' : '#5a2a3a'; c.fillRect(X(a), mid - hh, Math.min(bw, x1 - X(a)), hh); });
+    if (G.grid && G.worth) {                        // the map of the dish: worth per drive level, as far up as it has been
+      const N = G.grid, lo = N[0], hi = G.axis.x[0], X = a => x0 + (x1 - x0) * Math.max(0, Math.min(1, (a - lo) / (hi - lo || 1)));
+      const bw = Math.max(1, X(N[1]) - X(N[0]) + .5), tint = (v, q) => { const p = v >= 0 ? [143, 127, 208, .67] : [90, 42, 58, 1], r = [192, 57, 43, .53], m = p.map((u, i) => u + (r[i] - u) * q); return `rgba(${m[0] | 0},${m[1] | 0},${m[2] | 0},${m[3].toFixed(2)})`; };
+      for (let i = 0; i < N.length && N[i] <= hi; i++) { const v = G.worth.x[i], hh = (mid - y - 2) * Math.min(1, Math.abs(v)); if (hh < .05) continue;
+        c.fillStyle = tint(v, Math.max(0, Math.min(1, G.wall.x[i]))); c.fillRect(X(N[i]), mid - hh, Math.min(bw, x1 - X(N[i])), hh); }
       if (big) { c.fillStyle = '#ffffff22'; c.fillRect(x0, mid, x1 - x0, 1); font(c, 10); c.fillStyle = '#7fa9bd'; c.textAlign = 'center';
         const step = hi - lo > .45 ? .2 : hi - lo > .2 ? .05 : .025; for (let a = Math.ceil(lo / step) * step; a <= hi; a += step) c.fillText(a.toFixed(step < .05 ? 3 : 2), Math.max(16, Math.min(w - 16, X(a))), mid + 4); c.textAlign = 'start'; }
-      if (mp.target != null) { c.fillStyle = '#ffd54f'; c.fillRect(X(mp.target) - 1, y, big ? 2 : 1.5, mid - y); }
-      if (L.amp) { const r = big ? 5 : 3; c.fillStyle = '#4fc3f7'; c.beginPath(); c.moveTo(X(L.amp) - r, y - (big ? 4 : 0)); c.lineTo(X(L.amp) + r, y - (big ? 4 : 0)); c.lineTo(X(L.amp), y + (big ? 4 : 5)); c.fill(); }
+      if (G.target) { const x = X(G.target.at.x[0]); c.globalAlpha = Math.max(0, Math.min(1, G.target.on.x[0])); c.fillStyle = '#ffd54f'; c.fillRect(x - 1, y, big ? 2 : 1.5, mid - y); }
+      if (G.level) { const r = big ? 5 : 3, x = X(G.level.at.x[0]); c.globalAlpha = Math.max(0, Math.min(1, G.level.on.x[0])); c.fillStyle = '#4fc3f7'; c.beginPath(); c.moveTo(x - r, y - (big ? 4 : 0)); c.lineTo(x + r, y - (big ? 4 : 0)); c.lineTo(x, y + (big ? 4 : 5)); c.fill(); }
+      c.globalAlpha = 1;
     }
     let top = mid + 3; if (big) { top = mid + foot + 10; words('volume over its last answers', top); top += 18; }
-    if (A.length > 1) { const am = Math.max(.05, ...A); c.strokeStyle = '#4fc3f7'; c.lineWidth = big ? 2 : 1.2; c.lineJoin = 'round'; c.beginPath();      // the drive over the last answers
-      A.forEach((a, i) => { const X = x0 + (x1 - x0) * i / (A.length - 1), Y = y1 - (y1 - top) * a / am; i ? c.lineTo(X, Y) : c.moveTo(X, Y); }); c.stroke(); }
+    if (A.length > 1) { const [f, l, am] = G.span.x, wide = Math.max(1, l - f); c.save(); c.beginPath(); c.rect(x0, top - 3, x1 - x0, h - top + 3); c.clip();      // the drive over the last answers
+      c.globalAlpha = Math.max(0, Math.min(1, G.line.x[0])); c.strokeStyle = '#4fc3f7'; c.lineWidth = big ? 2 : 1.2; c.lineJoin = 'round'; c.beginPath();
+      A.forEach((a, i) => { const X = x0 + (x1 - x0) * (G.base + i - f) / wide, Y = y1 - (y1 - top) * a / am; i ? c.lineTo(X, Y) : c.moveTo(X, Y); }); c.stroke(); c.restore(); }
   },
   stability(c, w, h, d) {
     const C = d.chart || {}, P = (C.pts || []).filter(p => p[0] != null && p[1] != null); const top = label(c, w, h, 'amplitude vs stability');
@@ -849,7 +903,7 @@ async function graphPoll() {
   tel.hidden = !online || !noGraphs();
   hpanel.classList.toggle('withgraphs', ok && graphs.classList.contains('inhud'));
   if (!ok) return;
-  graphData = d; buildGraphs();
+  if (!glides.on) glideStep(); graphData = d; glideTell(d); buildGraphs(); glideRun();
   for (const b of graphGrid.children) drawGraph(b.firstChild, b.dataset.key, false);
   if (graphBox.open && graphOpen) drawGraph(graphBox.querySelector('canvas'), graphOpen, true);
 }
