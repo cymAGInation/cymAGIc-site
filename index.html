@@ -476,17 +476,17 @@ tel.innerHTML =
   '<div class="tsec tlog"><h4>PHYSICS TUNER DECISIONS</h4><div id="t-log"><div>–</div></div></div>';
 // On a wide screen it lives in the HUD's own column beside the water; on a phone, under the picture.
 const hpanel = hud.querySelector('.hpanel'), wide = matchMedia('(min-width: 700px)');
-let graphsShown = false;                          // the finder's graphs replace the text readouts
-// The finder can be closed while the camera stays live. Then there is nothing to read or play:
-// the panel says the dish is resting. The text readouts are only for an open finder without graphs.
-let resting = false, finderOpen, graphMisses = 0;
-const noGraphs = () => finderOpen === true && !graphsShown && graphMisses >= 10;
+let graphsShown = false;                          // the finder's graphs replace the text readouts, which stay hidden
+// The finder can be closed while the camera stays live. Then there is nothing to read or play: the panel says
+// the dish is resting. An open finder that sends no graphs is stuck (its camera dropped out): the panel says so.
+let resting = false, stuck = false, finderOpen, graphMisses = 0;
+const boxed = () => graphsShown || graphMisses < 2;                 // the boxes are here, or only on their way
 function placeTel() {
   const g = $('graphs');
   if (wide.matches || document.fullscreenElement) {
     hpanel.appendChild(tel); tel.classList.add('inhud');
     if (g) { hpanel.appendChild(g); g.classList.add('inhud'); }
-    hpanel.classList.toggle('withgraphs', graphsShown);
+    hpanel.classList.toggle('withgraphs', boxed());
   } else {
     if (g) { const pn = document.querySelector('#live .livegrid > .panel'); if (pn) pn.prepend(g); else screen.after(g); g.classList.remove('inhud'); }   // phones: one row of small graphs right under the video
     hpanel.classList.remove('withgraphs'); (document.getElementById('gallery') || document.querySelector('#live .livegrid > .panel') || screen).after(tel); tel.classList.remove('inhud'); }   // phones: under the gallery, which sits right under Save image
@@ -494,8 +494,8 @@ function placeTel() {
 placeTel(); wide.addEventListener('change', placeTel); document.addEventListener('fullscreenchange', placeTel);
 const strip = t => String(t || '').replace(/^\s*[\d.]+Hz(\s+amp=[\d.]+)?\s*/, '');
 function telRender(s) {
+  if (tel.hidden) return;
   const F = s.finder || {}, W = s.words || {};
-  tel.hidden = !online || !noGraphs();
   const setBar = (id, v, txt) => { $(id).style.width = Math.max(0, Math.min(100, v * 100)) + '%'; $(id + '-n').textContent = txt; };
   const def = F.definition == null ? 0 : +F.definition, st = F.stillness == null ? 0 : +F.stillness, mo = F.motion == null ? 0 : +F.motion, amp = +F.amp || 0;
   setBar('t-def', def, def.toFixed(2)); setBar('t-still', st, st.toFixed(2));
@@ -526,7 +526,8 @@ setInterval(() => {
 }, 1000);
 function hudRender(s) {
   const F = s.finder || {}, d = s.drive || {};
-  hud.hidden = !online; hud.classList.toggle('resting', resting);
+  hud.hidden = !online; hud.classList.toggle('resting', resting || stuck);
+  $('hud-rest').innerHTML = stuck ? '<b>The dish is reconnecting.</b>Back soon. The picture may stand still until then.' : '<b>The dish is resting.</b>Back soon. The camera is still live.';
   $('hud-f').innerHTML = (F.freq ? (+F.freq).toFixed(1) : '––') + '<small>Hz</small>';
   $('hud-st').textContent = (F.phase_words || 'resting').toUpperCase();
   $('hud-dot').className = 'hdot' + (F.locked ? ' ok' : '');
@@ -925,9 +926,9 @@ async function graphPoll() {
   let d = null;
   try { d = online ? await get('/graphs') : null; } catch { return; }
   const ok = !!(d && d.chart);
-  graphs.hidden = !ok; graphsShown = ok; graphMisses = ok || !d ? 0 : graphMisses + 1;
-  tel.hidden = !online || !noGraphs();
-  hpanel.classList.toggle('withgraphs', ok && graphs.classList.contains('inhud'));
+  graphsShown = ok; graphMisses = ok || !d ? 0 : graphMisses + 1;
+  graphs.hidden = !(ok || online && graphData && boxed());           // one missed answer doesn't take the boxes away
+  hpanel.classList.toggle('withgraphs', boxed() && graphs.classList.contains('inhud'));
   if (!ok) return;
   if (!glides.on) glideStep(); graphData = d; glideTell(d); buildGraphs(); glideRun();
   for (const b of graphGrid.children) drawGraph(b.firstChild, b.dataset.key, false);
@@ -966,6 +967,7 @@ function popUp(text) {
 function render(s) {
   finderOpen = s.finder_open;                      // an older dish_live.py doesn't say: its graphs stop 10 s after the finder does
   resting = finderOpen === undefined ? graphMisses >= 2 : !finderOpen;
+  stuck = !resting && !boxed();
   syncGrainTurn(s);
   hudRender(s);
   telRender(s);
@@ -973,8 +975,8 @@ function render(s) {
   const L = s.limits, F = s.finder || {};
   if (+freq.min !== L.freq_min || +freq.max !== L.freq_max) { freq.min = L.freq_min; freq.max = L.freq_max; }
   $('live-limits').textContent = 'Frequencies ' + L.freq_min + '–' + L.freq_max + ' Hz. The finder picks the level.';
-  readout.textContent = (F.freq ? (+F.freq).toFixed(1).replace(/\.0$/, '') + ' Hz · ' : '') + (F.locked ? 'pattern held' : F.phase_words || '');
-  $('live-amp').textContent = 'Finder: ' + (resting ? 'closed for now' : F.phase_words || '–');
+  readout.textContent = stuck ? 'reconnecting' : (F.freq ? (+F.freq).toFixed(1).replace(/\.0$/, '') + ' Hz · ' : '') + (F.locked ? 'pattern held' : F.phase_words || '');
+  $('live-amp').textContent = 'Finder: ' + (resting ? 'closed for now' : stuck ? 'reconnecting' : F.phase_words || '–');
   const d = s.drive;
   $('live-drivewhat').textContent = 'Input: ' + (resting ? 'silence' : driveLabel(d));
   $('live-viewers').textContent = s.viewers ? s.viewers + (s.viewers === 1 ? ' person' : ' people') + ' watching' : '';
@@ -987,7 +989,7 @@ function render(s) {
   if (key && key !== toastKey && !document.hidden) popUp('Someone is playing ' + key + ' Hz · ' + mmss(s.turn_left) + ' left');
   toastKey = key;
   drive.hidden = !you.driving || resting;
-  joinBtn.hidden = you.driving || you.position > 0 || resting;
+  joinBtn.hidden = you.driving || you.position > 0 || resting || stuck;
   leaveBtn.hidden = !(you.position > 0);
   if (resting) {
     $('live-title').textContent = 'The dish is resting';
@@ -1000,6 +1002,10 @@ function render(s) {
   } else if (you.position > 0) {
     $('live-title').textContent = 'You’re in line';
     $('live-status').textContent = 'Number ' + you.position + (playingHz ? ' · now on ' + playingHz + ' Hz, ' + mmss(s.turn_left) + ' left' : '');
+  } else if (stuck) {
+    $('live-title').textContent = 'The dish is reconnecting';
+    $('live-status').textContent = 'Back soon. The picture may stand still until then.';
+    if (was) say('');
   } else {
     $('live-title').textContent = 'Drive the dish';
     $('live-status').textContent = (others && playingHz ? 'Someone is playing ' + playingHz + ' Hz · ' + mmss(s.turn_left) + ' left'
