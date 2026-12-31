@@ -522,7 +522,23 @@ function galShow(hz) {
   galAt = hz;
   const im = galBox.querySelector('img'); im.src = galURL(g); im.alt = 'Water pattern at ' + hz + ' hertz';
   galBox.querySelector('span').textContent = hz + ' Hz · ' + galTime(g);
+  galKept = null; const sv = galBox.querySelector('[data-save]'); if (!sv.disabled) sv.textContent = 'Save photo';
   if (!galBox.open) { galBox.showModal(); galBox.focus(); }
+}
+// An iPhone puts a download in Files. Its share menu has Save Image, which puts it in the camera roll. That menu only opens
+// soon after a tap, so a photo that was too slow to arrive is kept, and the next tap opens the menu with it.
+const iPhone = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || /Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+let galKept = null, galSaid = 0;
+async function galHand(g, blob, again) {           // gives the photo to the visitor; answers what the button says next
+  const name = 'cymagic-' + g.hz + 'Hz.jpg', file = new File([blob], name, { type: 'image/jpeg' });
+  if (iPhone() && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return 'Save photo'; }
+    catch (e) {
+      if (e.name === 'AbortError') return 'Save photo';                // closed without saving
+      if (e.name === 'NotAllowedError' && !again && g.hz === galAt) { galKept = { url: galURL(g), blob }; return 'Tap again to save'; }
+    }
+  }
+  downloadImage(blob, name); return 'Saved';
 }
 function galGo(n) { const i = gal.findIndex(x => x.hz === galAt); galShow(gal[(i + n + gal.length) % gal.length].hz); }
 galBox.onclick = e => {
@@ -537,13 +553,13 @@ galBox.onclick = e => {
   if (e.target.closest('[data-save]')) {
     const g = gal.find(x => x.hz === galAt), btn = e.target.closest('[data-save]');
     if (!g || btn.disabled) return;
-    btn.disabled = true; btn.textContent = 'Saving…';
+    const kept = galKept && galKept.url === galURL(g) ? galKept.blob : null; galKept = null;
+    clearTimeout(galSaid); btn.disabled = true; btn.textContent = 'Saving…';
     // fetched fresh: the copy the browser kept for showing the photo may not be read by the page
-    fetch(galURL(g), { cache: 'no-store', signal: AbortSignal.timeout(30000) })
-      .then(r => r.ok ? r.blob() : Promise.reject())
-      .then(b => { downloadImage(b, 'cymagic-' + g.hz + 'Hz.jpg'); return 'Saved'; })
+    (kept ? Promise.resolve(kept) : fetch(galURL(g), { cache: 'no-store', signal: AbortSignal.timeout(30000) }).then(r => r.ok ? r.blob() : Promise.reject()))
+      .then(b => galHand(g, b, !!kept))
       .catch(() => 'Failed, try again')
-      .then(t => { btn.textContent = t; btn.disabled = false; setTimeout(() => { btn.textContent = 'Save photo'; }, 2500); });
+      .then(t => { btn.textContent = t; btn.disabled = false; if (!galKept) galSaid = setTimeout(() => { btn.textContent = 'Save photo'; }, 2500); });
     return;
   }
   const b = e.target.closest('[data-go]'); if (!b) return;
