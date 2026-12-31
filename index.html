@@ -466,14 +466,14 @@ const tel = document.createElement('div'); tel.className = 'telem'; tel.hidden =
 const sec = (id, title, body) => '<div class="tsec" id="' + id + '"><h4>' + title + '</h4>' + body + '</div>';
 const bar = (id, label, cls) => '<div class="tr"><span class="k">' + label + '</span><span class="tb ' + cls + '"><i id="' + id + '"></i></span><span class="n" id="' + id + '-n">–</span></div>';
 tel.innerHTML =
-  sec('t-learn', 'PHYSICS LEARNER', bar('t-def', 'DEFINITION', 'g') + bar('t-still', 'STILLNESS', 'b') + bar('t-mot', 'MOTION', 'o') + bar('t-amp', 'DRIVE', 'c') +
+  sec('t-learn', 'PHYSICS TUNER', bar('t-def', 'DEFINITION', 'g') + bar('t-still', 'STILLNESS', 'b') + bar('t-mot', 'MOTION', 'o') + bar('t-amp', 'DRIVE', 'c') +
       '<div class="tline tdim" id="t-learn-x">–</div>') +
   sec('t-phys', 'PHYSICS', '<div class="tline" id="t-phys-x">–</div><div class="tline tdim" id="t-geom-x"></div>') +
   sec('t-vis', 'VISION', '<div class="tline" id="t-vis-x">–</div><div class="tline eq" id="t-eq-x"></div>') +
   sec('t-modes', 'MODES OF THE DISH', '<div class="tline" id="t-modes-x">–</div>') +
   sec('t-kinds', 'KINDS', '<div class="tline" id="t-kinds-x">–</div>') +
   sec('t-flow', 'FLOW', '<div class="tline" id="t-flow-x">–</div><div class="tline tdim" id="t-score-x"></div>') +
-  '<div class="tsec tlog"><h4>PHYSICS LEARNER DECISIONS</h4><div id="t-log"><div>–</div></div></div>';
+  '<div class="tsec tlog"><h4>PHYSICS TUNER DECISIONS</h4><div id="t-log"><div>–</div></div></div>';
 // On a wide screen it lives in the HUD's own column beside the water; on a phone, under the picture.
 const hpanel = hud.querySelector('.hpanel'), wide = matchMedia('(min-width: 700px)');
 let graphsShown = false;                          // the finder's graphs replace the text readouts
@@ -633,14 +633,14 @@ graphBox.onclick = e => { if (!e.target.closest('.graphdesc, .galbar') || e.targ
 let graphOpen = null, graphData = null;
 const GRAPH_WORDS = {
   learner: 'What the tuner reads right now and learns from: definition (green) is how formed the pattern is, stillness (blue) how steady it stands, motion (orange) how much the water is moving. The bars below are its map of the dish: how well each volume has worked so far. The gold line is the volume it is aiming for and the blue marker is where it is now. The line at the bottom is the volume over its last answers.',
-  stability: 'Every dot is one answer from the water: the volume across, and how formed and still the pattern was up the side. The newest answers are orange and right now is the red dot. The dashed green line is the volume it has proven best.',
+  stability: 'What the tuner has tried on this tone. Every dot is one try: further right is louder, and higher up is a clearer, stiller pattern. The newest tries are orange and the red dot is right now. The dashed green line is the volume that has worked best.',
   braid: 'The live pattern woven into a knot, with a loop for every hole that the persistence barcode calls real. Where the strands run comes from the water. So does which strand goes over, wherever the camera can read it: the one whose ends lie higher on the wave, frozen at one moment of its swing. The other crossings follow a weaving rule. The strands sway and glow with the wave, slowed down to four seconds a swing. Their colours just help to tell them apart. When the tone is off, this is the last knot.',
   mask: 'The water inside the dish, smoothed and coloured by brightness (yellow is bright, dark is shadow). This is the picture the finder reads the pattern\u2019s shape from.',
   barcodes: 'The shape of the pattern in the smoothed picture of the water, measured with topology. Each bar is one feature: blue bars are separate bright patches and purple bars are loops or holes. A longer bar is a feature that lasts across more brightness levels, so it is more real and less noise.',
   redraw: 'The pattern you see, written as one smooth equation and drawn again from its numbers alone: the strongest few dozen of the dish\u2019s own wave shapes (Bessel modes), fitted to the same steady picture the braid is woven from. White is where the light gathers, blue is where the water looks dark. It describes the light the camera sees, not the height of the water. When the tone is off, this is the last pattern.',
   neurons: 'The water as a live network, made by ChatGPT (water_neurons.py). 49 spots on the dish are pooled into 12 regions. The left column lights up with how much texture each region has, the middle with how much it just changed, and the three readout nodes on the right sum up texture, change and how much of the water is flashing. The lines are drawn between things measured at the same time; they are not trained weights. It watches only and never steers the sound.',
 };
-const GRAPHS = [['learner', 'Physics learner'], ['stability', 'Amplitude vs stability'], ['braid', 'Topological braid'],
+const GRAPHS = [['learner', 'Physics tuner'], ['stability', 'Tuning history'], ['braid', 'Topological braid'],
                 ['barcodes', 'Persistence barcodes'], ['redraw', 'Equation redraw'], ['neurons', 'Water network'], ['shirt', 'Create artwork']];
 // The eighth tile: a frog next to a plain black tee with a simple cymatic on it, no words; it opens the
 // shirt maker (Galaxy Frog's shop when the dish is off).
@@ -718,7 +718,7 @@ function eqTell(head) {                            // with every message of the 
   const tile = [...graphGrid.children].find(b => b.dataset.key === 'redraw'), step = () => { if (eqFade && performance.now() - eqFade.t >= EQ_GLIDE) eqFade = null; drawGraph(tile.firstChild, 'redraw', false); if (eqFade) setTimeout(step, 50); };
   if (tile && idle) step(); if (graphOpen === 'redraw') drawGraph(graphBox.querySelector(':scope > canvas'), 'redraw', true);
 }
-// The physics learner glides: new numbers come about once a second, and what is drawn follows them on a soft spring that
+// The physics tuner glides: new numbers come about once a second, and what is drawn follows them on a soft spring that
 // never overshoots, so it trails the water by about half a second. (The barcodes show each reading as it comes.)
 const GLIDE = 4;                                   // how quickly it follows, per second
 const glides = { at: 0, on: false, seen: true, raw: [], answers: [], base: 0, first: 0 };
@@ -782,8 +782,8 @@ const DRAW = {
     c.textAlign = 'start';
   },
   learner(c, w, h, d, big) {
-    const L = d.learner || {}; let name = 'physics learner' + (L.phase ? ' · ' + L.phase.toLowerCase() : '');
-    font(c, Math.max(7, Math.min(12, h / 7, w / 9))); if (c.measureText(name.toUpperCase()).width > w - 8) name = 'physics learner';   // a phone's small tile has no room for the phase
+    const L = d.learner || {}; let name = 'physics tuner' + (L.phase ? ' · ' + L.phase.toLowerCase() : '');
+    font(c, Math.max(7, Math.min(12, h / 7, w / 9))); if (c.measureText(name.toUpperCase()).width > w - 8) name = 'physics tuner';   // a phone's small tile has no room for the phase
     let y = label(c, w, h, name) + (big ? 8 : 0);
     const G = glides, T = G.three ? G.three.x : [0, 0, 0], bars = [['definition', T[0], '#4caf50'], ['stillness', T[1], '#4c9be8'], ['motion', T[2], '#ff8a3d']];
     const bh = Math.max(2, Math.min(8, h / 16)), lw = big ? 90 : 0;
@@ -814,7 +814,7 @@ const DRAW = {
       A.forEach((a, i) => { const X = x0 + (x1 - x0) * (G.base + i - f) / wide, Y = y1 - (y1 - top) * a / am; i ? c.lineTo(X, Y) : c.moveTo(X, Y); }); c.stroke(); c.restore(); }
   },
   stability(c, w, h, d) {
-    const C = d.chart || {}, P = (C.pts || []).filter(p => p[0] != null && p[1] != null); const top = label(c, w, h, 'amplitude vs stability');
+    const C = d.chart || {}, P = (C.pts || []).filter(p => p[0] != null && p[1] != null); const top = label(c, w, h, 'tuning history');
     const pad = 4, x0 = pad, x1 = w - pad, y0 = top, y1 = h - pad;
     const all = P.concat(C.now && C.now[0] != null ? [C.now] : []);
     if (!all.length) return;
