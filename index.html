@@ -267,7 +267,7 @@ grainCard?.addEventListener('dish-command', async event => {
       await new Promise(r => setTimeout(r, 1000));
     }
   }
-  playing = false;
+  press++; playing = false;
   const result = await act(command);
   if (!result?.ok) return done(result?.error || 'Could not reach the dish.');
   done(command.type === 'stop' ? 'Stop sent to the Finder.' : 'Playing your sound on the dish at ' + command.freq + ' Hz. The pattern can take a minute to grow.');
@@ -1006,21 +1006,28 @@ function render(s) {
       : F.freq ? 'On this frequency: ' + hz(F.freq) + ' Hz' : 'The dish is quiet.') + (s.queue ? ' · ' + s.queue + ' in line' : '');
     if (was) say(playingHz && !others && !s.queue ? 'Your sound is still playing on the dish. Jump back in any time.' : '');
   }
-  $('live-play').textContent = playing && d.mode === 'tone' ? 'Playing' : 'Play tone';
+  showPlay();
 }
 
 let pending = null;
 const freqin = $('live-freqin');
-freq.oninput = () => { freqv.textContent = (+freq.value).toFixed(1).replace(/\.0$/, ''); if (freqin) freqin.value = freqv.textContent; };
-if (freqin) {
-  const typed = () => { const v = Math.min(+freq.max, Math.max(+freq.min, +freqin.value || +freq.value)); freqin.value = v; freq.value = v; freqv.textContent = v; return v; };
-  freqin.onchange = () => { typed(); if (playing) act({ type: 'tone', freq: +freqin.value }); };
-  freqin.onkeydown = e => { if (e.key === 'Enter') { const v = typed(); playing = true; say(''); act({ type: 'tone', freq: v }); } };
+// The slider and the number only choose. The dish plays what is chosen when Play is pressed (or Enter in the number), and nothing else.
+const shown = v => (+v).toFixed(1).replace(/\.0$/, ''), chosen = () => freqin ? +freqin.value : +freq.value;
+const typed = () => { if (!freqin) return +freq.value; const v = shown(Math.min(+freq.max, Math.max(+freq.min, +freqin.value || +freq.value))); freqin.value = v; freq.value = v; freqv.textContent = v; return +v; };
+function showPlay() {                              // the button says what a press will play, or that it is playing
+  const d = lastState && lastState.drive, on = playing && d && d.mode === 'tone' && Math.abs(d.freq - chosen()) < .05;
+  $('live-play').textContent = on ? 'Playing' : chosen() ? 'Play ' + shown(chosen()) + ' Hz' : 'Play tone';
 }
-freq.onchange = () => { if (playing) act({ type: 'tone', freq: +freq.value }); };
-$('live-play').onclick = () => { playing = true; say(''); act({ type: 'tone', freq: freqin ? +freqin.value : +freq.value }); };
-$('live-stop').onclick = () => { playing = false; act({ type: 'stop' }); };
-$('live-end').onclick = () => { playing = false; act({ type: 'leave' }); };
+let press = 0;                                     // the newest press counts: an older one still waiting gives up
+async function playChosen() {
+  const hz = typed(), mine = ++press; playing = true; say(''); showPlay();
+  for (let k = 0; k < 10 && mine === press; k++) { const j = await act({ type: 'tone', freq: hz }); if (!j || !j.busy) return; await new Promise(r => setTimeout(r, 300)); }      // the dish takes no new tone for a moment after the last one: wait, then ask again
+}
+freq.oninput = () => { freqv.textContent = shown(freq.value); if (freqin) freqin.value = freqv.textContent; showPlay(); };
+if (freqin) { freqin.oninput = showPlay; freqin.onchange = () => { typed(); showPlay(); }; freqin.onkeydown = e => { if (e.key === 'Enter') playChosen(); }; }
+$('live-play').onclick = playChosen;
+$('live-stop').onclick = () => { press++; playing = false; act({ type: 'stop' }); };
+$('live-end').onclick = () => { press++; playing = false; act({ type: 'leave' }); };
 joinBtn.onclick = () => { say(''); act({ type: 'join' }); };
 leaveBtn.onclick = () => act({ type: 'leave' });
 
