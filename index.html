@@ -246,10 +246,31 @@ const PLAYS = [20, 120];   // Hz this dish answers well to; dish_live.py has the
 const get = p => fetch(BENCH + p, { cache: 'no-store' }).then(r => r.json());
 const post = (p, o) => fetch(BENCH + p, { method: 'POST', headers: { 'Content-Type': 'application/json' },
                                            body: JSON.stringify(o || {}) }).then(r => r.json());
+// The private link (this page with #control= and a key) makes this browser the dish's controller: it can turn on view only
+// mode, where it plays and everyone else watches. The key stays in this browser, leaves the address bar at once, and is sent
+// to the dish itself and nowhere else. dish_live.py checks it; without it these buttons do nothing.
+const OWN = 'cymagic-control', ownable = BENCH === DEFAULT_BENCH || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(BENCH);
+let ownKey = null;
+function takeKey() {
+  const m = location.hash.match(/^#control=([\w-]{32,})$/);
+  if (m) { ownKey = m[1]; history.replaceState(null, '', location.pathname + location.search); }
+  try { if (m) localStorage.setItem(OWN, m[1]); else ownKey = localStorage.getItem(OWN); } catch {}
+  return !!m;
+}
+takeKey();
+async function hello() {
+  const h = await post('/hello'); me = h.id;
+  if (ownKey && ownable) {
+    const j = await post('/act', { id: me, type: 'owner', key: ownKey });
+    if (!j.ok && /private link/i.test(j.error || '')) { ownKey = null; try { localStorage.removeItem(OWN); } catch {} say(j.error); }
+  }
+}
+const greet = () => greeting = greeting || hello().finally(() => { greeting = null; });
+addEventListener('hashchange', () => { if (takeKey() && me) greet().then(poll).catch(() => {}); });
 // The dish forgets anyone it has not heard from for 12 s (a phone that left the page, a restart).
 // Say hello again and carry on with what was pressed, instead of asking for a reload.
 let greeting = null;
-const again = o => (greeting = greeting || post('/hello').then(h => { me = h.id; }).finally(() => { greeting = null; }))
+const again = o => greet()
   .then(() => /^(tone|fractal|stop)$/.test(o.type) ? post('/act', { id: me, type: 'join' }) : null)
   .then(() => post('/act', Object.assign({}, o, { id: me })));
 const act = o => post('/act', Object.assign({ id: me }, o)).then(j => !j.ok && /rejoin/i.test(j.error || '') ? again(o) : j).then(j => { if (!j.ok && !j.busy) say(String(j.error || '').replace(/It isn.t your turn\.?/, 'Someone else is playing right now.')); poll(); return j; })
@@ -916,6 +937,7 @@ async function poll() {
     const L = s.limits;                                  // never wider than PLAYS, whatever the server allows
     L.freq_min = Math.max(L.freq_min, PLAYS[0]); L.freq_max = Math.min(L.freq_max, PLAYS[1]);
     misses = 0; render(s);
+    if (ownKey && ownable && s.you.owner === false && !greeting) greet().catch(() => {});      // back from sleep, or the dish restarted
     if (s.braid) weaveTile();
     if (s.hd && !video && Date.now() >= hdNext) startHD(); else if (!s.hd && video) stopHD(); else checkHD();
   } catch { if (++misses >= 3) setOnline(false); }   // one slow reply is not "offline"
@@ -958,12 +980,19 @@ function render(s) {
   if (key && key !== toastKey && !document.hidden) popUp('Someone is playing ' + key + ' Hz · ' + mmss(s.turn_left) + ' left');
   toastKey = key;
   drive.hidden = !you.driving || resting;
-  joinBtn.hidden = you.driving || you.position > 0 || resting || stuck;
+  const held = !!s.view_only, mine = held && you.driving;           // view only mode, and whether this page is its controller
+  joinBtn.hidden = you.driving || you.position > 0 || resting || stuck || held;
+  const own = $('live-hold'); if (own) own.hidden = !you.owner || held || resting;
+  $('live-end').textContent = mine ? 'Open to everyone' : 'I\u2019m done';
   leaveBtn.hidden = !(you.position > 0);
   if (resting) {
     $('live-title').textContent = 'The dish is resting';
     $('live-status').textContent = 'Back soon. The camera is still live.';
     if (was) say('');
+  } else if (mine) {
+    $('live-title').textContent = playingHz ? 'Playing ' + playingHz + ' Hz' : 'Pick a frequency';
+    $('live-status').textContent = 'View only mode is on: only you can play, everyone else watches.';
+    if (!was) { say(''); playing = false; }
   } else if (you.driving) {
     $('live-title').textContent = playingHz ? 'Playing ' + playingHz + ' Hz' : 'Pick a frequency';
     $('live-status').textContent = (s.turn_waiting ? 'Finding resonance… ' : '') + mmss(s.turn_left) + ' left' + (s.queue ? ' · ' + s.queue + ' waiting' : '');
@@ -974,6 +1003,10 @@ function render(s) {
   } else if (stuck) {
     $('live-title').textContent = 'The dish is reconnecting';
     $('live-status').textContent = 'Back soon. The picture may stand still until then.';
+    if (was) say('');
+  } else if (held) {
+    $('live-title').textContent = 'View only mode (live research)';
+    $('live-status').textContent = (playingHz ? 'Now playing ' + playingHz + ' Hz. ' : '') + 'You can watch, but not play right now.';
     if (was) say('');
   } else {
     $('live-title').textContent = 'Drive the dish';
@@ -1002,7 +1035,10 @@ freq.oninput = () => { freqv.textContent = shown(freq.value); if (freqin) freqin
 if (freqin) { freqin.oninput = showPlay; freqin.onchange = () => { typed(); showPlay(); }; freqin.onkeydown = e => { if (e.key === 'Enter') playChosen(); }; }
 $('live-play').onclick = playChosen;
 $('live-stop').onclick = () => { press++; playing = false; act({ type: 'stop' }); };
-$('live-end').onclick = () => { press++; playing = false; act({ type: 'leave' }); };
+$('live-end').onclick = () => { press++; playing = false; act({ type: lastState && lastState.view_only ? 'release' : 'leave' }); };
+const ownBtn = document.createElement('button'); ownBtn.type = 'button'; ownBtn.id = 'live-hold'; ownBtn.className = 'ghost'; ownBtn.hidden = true;
+ownBtn.textContent = 'Start view only mode'; leaveBtn.after(ownBtn);
+ownBtn.onclick = () => { say(''); act({ type: 'hold' }); };
 joinBtn.onclick = () => { say(''); act({ type: 'join' }); };
 leaveBtn.onclick = () => act({ type: 'leave' });
 
@@ -1010,7 +1046,7 @@ async function probe() {
   if (online) return;
   try {
     const st = await get('/status'); if (!st.ok) return;
-    const h = await post('/hello'); me = h.id; setOnline(true);
+    await greet(); setOnline(true);
     poll(); timer = setInterval(poll, 1000);
   } catch {}
 }
