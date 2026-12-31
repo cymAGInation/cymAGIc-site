@@ -637,7 +637,7 @@ const GRAPH_WORDS = {
   braid: 'The live pattern woven into a knot, with a loop for every hole that the persistence barcode calls real. Where the strands run comes from the water. So does which strand goes over, wherever the camera can read it: the one whose ends lie higher on the wave, frozen at one moment of its swing. The other crossings follow a weaving rule. The strands sway and glow with the wave, slowed down to four seconds a swing. Their colours just help to tell them apart. When the tone is off, this is the last knot.',
   mask: 'The water inside the dish, smoothed and coloured by brightness (yellow is bright, dark is shadow). This is the picture the finder reads the pattern\u2019s shape from.',
   barcodes: 'The shape of the pattern in the smoothed picture of the water, measured with topology. Each bar is one feature: blue bars are separate bright patches and purple bars are loops or holes. A longer bar is a feature that lasts across more brightness levels, so it is more real and less noise.',
-  redraw: 'The pattern you see, written as one smooth equation and drawn again from its numbers alone: the strongest few dozen of the dish\u2019s own wave shapes (Bessel modes), fitted to the same steady picture the braid is woven from. White is where the light gathers, blue is where the water looks dark. It describes the light the camera sees, not the height of the water. When the tone is off, this is the last pattern.',
+  redraw: 'The pattern you see, written as one smooth equation and drawn again from its numbers alone: the strongest few dozen of the dish\u2019s own wave shapes (Bessel modes), fitted to the same steady picture the braid is woven from. White is where the light gathers, blue is where the water looks dark. The equation is written underneath, starting with the waves that do the most: each J is one wave shape (J\u2080 is plain rings, J\u2086 has six arms), r is how far from the middle in millimetres, and \u03b8 is the angle around the dish. It describes the light the camera sees, not the height of the water. When the tone is off, this is the last pattern.',
   neurons: 'The water as a live network, made by ChatGPT (water_neurons.py). 49 spots on the dish are pooled into 12 regions. The left column lights up with how much texture each region has, the middle with how much it just changed, and the three readout nodes on the right sum up texture, change and how much of the water is flashing. The lines are drawn between things measured at the same time; they are not trained weights. It watches only and never steers the sound.',
 };
 const GRAPHS = [['learner', 'Physics tuner'], ['stability', 'Tuning history'], ['braid', 'Topological braid'],
@@ -703,10 +703,19 @@ function eqPicture(Q, n) {                         // for every place: how far a
   for (let p = 0; p < n * n; p++) { const x = (p % n + .5) / n * 2 - 1, y = ((p / n | 0) + .5) / n * 2 - 1; if (Math.hypot(x, y) <= 1) v[p] = Math.max(-1, Math.min(1, (v[p] - mid) / far)); }
   return Q['v' + n] = v;
 }
-function eqText(Q, R) {                            // its four strongest shapes, in % of the pattern's brightness
-  const part = ([m, j, a, b]) => { const A = Math.hypot(a, b), at = m ? (Math.atan2(b, a) * 180 / Math.PI / m + 360 / m) % (360 / m) : 0;
-    return `${m || a >= 0 ? '+' : '\u2212'} ${(A / (Q.base || 1)).toFixed(2)}\u00b7J${m}(${(j / (R || 36.8)).toFixed(2)}r)` + (m ? ` cos ${m}(\u03b8\u2212${at.toFixed(0)}\u00b0)` : ''); };
-  return ['light = 1 ' + Q.shapes.slice(0, 2).map(part).join(' '), Q.shapes.slice(2, 4).map(part).join(' ') + ` + ${Q.shapes.length - 4} smaller shapes`];
+const EQ_LOW = m => String(m).replace(/\d/g, q => '\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089'[q]);
+function eqTerms(Q, R, short) {                    // its shapes, strongest first, as shares of the pattern's middle brightness; short leaves out which way each points
+  return Q.shapes.map(([m, j, a, b]) => { const A = Math.hypot(a, b) / (Q.base || 1), sign = m || a >= 0 ? '+' : '\u2212', at = m ? (Math.atan2(b, a) * 180 / Math.PI / m + 360 / m) % (360 / m) : 0;
+    return short ? `${sign}${A.toFixed(2).replace(/^0/, '')}J${EQ_LOW(m)}(${(j / (R || 36.8)).toFixed(2).replace(/^0/, '')}r)` + (m ? `|cos${m}\u03b8` : '')
+      : `${sign} ${A.toFixed(2)} J${EQ_LOW(m)}(${(j / (R || 36.8)).toFixed(2)}r)` + (m ? ` cos ${m}(\u03b8\u2212${at.toFixed(0)}\u00b0)` : ''); });
+}
+function eqLines(c, T, wide, rows, rest) {         // written out over as many lines as there is room for, whole waves only; the last tells that there is more. A | is where one may be broken
+  const fits = line => c.measureText(line).width <= wide, put = (lines, text) => { const last = lines[lines.length - 1] + ' ' + text.replace('|', '');
+    return fits(last) ? [...lines.slice(0, -1), last] : [...lines, ...(fits(text.replace('|', '')) ? [text.replace('|', '')] : text.split('|'))]; };
+  for (const start of ['light = 1', '1']) { let on = [start], good = null;
+    for (let i = 0; i < T.length; i++) { on = put(on, T[i]); const all = i + 1 < T.length ? put(on, rest(T.length - i - 1)) : on; if (all.length > rows) break; good = all; }
+    if (good) return good; }
+  return ['1 ' + T[0].replace('|', ''), rest(T.length - 1)];
 }
 function eqNow() {                                 // the tile's picture at this moment: gliding from where it was to the newest equation
   const v = eqPicture(lightEq, 96); if (!eqFade) return v;
@@ -852,15 +861,21 @@ const DRAW = {
     const rows = Math.min(B.length, Math.max(4, Math.floor((h - top - 2) / 3))), bh = Math.max(1, (h - top - 2) / rows - 1);
     B.slice(0, rows).forEach((b, i) => { c.fillStyle = b[0] === 0 ? '#4fc3f7' : '#ab47bc'; c.fillRect(X(b[1]), top + i * (bh + 1), Math.max(1, X(b[2]) - X(b[1])), bh); });
   },
-  redraw(c, w, h, d, big) {                         // the pattern's light as one equation (light_equation.py, with the braid's messages), drawn from its numbers alone
-    const Q = lightEq, top = label(c, w, h, 'equation redraw' + (Q && Q.locked && w > 110 ? ' \u00b7 locked' : '')); if (!Q) return;
-    const foot = big ? 34 : 0, s = Math.min(w, h - top - foot) - 4, x = (w - s) / 2, y = top + (h - top - foot - s) / 2, n = big ? 200 : 96;
+  redraw(c, w, h, d, big) {                         // the pattern's light as one equation (light_equation.py, with the braid's messages), drawn from its numbers alone, and written out
+    const Q = lightEq, beside = !big && w > h * 1.35, name = 'EQUATION REDRAW'; let top;
+    if (big || beside || !Q) top = label(c, w, h, 'equation redraw' + (Q && Q.locked && w > 110 ? ' \u00b7 locked' : ''));
+    else { let px = Math.min(12, h / 7, w / 9); font(c, px); font(c, px = Math.max(6.5, px * Math.min(1, (w - 8) / c.measureText(name).width))); c.fillStyle = '#5fd8ea'; c.fillText(name, 4, 3); top = px + 5; }   // a square tile: on one line, so the equation has room
+    if (!Q) return;
+    const px = big ? (w < 500 ? 12 : 13) : Math.max(6.5, Math.min(11, h / (beside ? 9 : 11))), step = big ? 16 : px + 1.5, rows = big ? (w < 500 ? 5 : 3) : beside ? Math.max(2, Math.floor((h - top - 1) / step)) : 2; font(c, px);
+    const lines = eqLines(c, eqTerms(Q, d.vision && d.vision.R, !big), big ? w - 12 : beside ? w * .58 - 9 : w - 6, rows, big ? k => `+ ${k} smaller waves` : () => '+ \u2026'), foot = beside ? 0 : lines.length * step + (big ? 6 : 1);
+    const s = Math.max(10, Math.min(beside ? w * .42 : w, h - top - foot) - (beside ? 3 : 4)), x = beside ? 4 : (w - s) / 2, y = top + (h - top - foot - s) / 2, n = big ? 200 : 96;
     const v = big ? eqPicture(Q, n) : eqNow(), im = new ImageData(n, n);
     for (let p = 0; p < n * n; p++) { if (v[p] > 1) continue; const a = Math.abs(v[p]), i = p * 4;       // white waves, blue between them, dark where they meet
       if (v[p] >= 0) { im.data[i] = 20 + 230 * a; im.data[i + 1] = 40 + 200 * a; im.data[i + 2] = 90 + 160 * a; } else { im.data[i] = 10; im.data[i + 1] = 30 + 60 * a; im.data[i + 2] = 60 + 120 * a; } im.data[i + 3] = 255; }
     const off = graphCanvas(n); off.getContext('2d').putImageData(im, 0, 0);
     c.save(); c.beginPath(); c.arc(x + s / 2, y + s / 2, s / 2 - .5, 0, 7); c.clip(); c.imageSmoothingQuality = 'high'; c.drawImage(off, x, y, s, s); c.restore();
-    if (big) { const lines = eqText(Q, d.vision && d.vision.R); font(c, 11); font(c, Math.min(11, 11 * (w - 8) / Math.max(...lines.map(q => c.measureText(q).width)))); c.fillStyle = '#cfefff'; lines.forEach((line, i) => c.fillText(line, 4, h - 29 + i * 14)); }
+    const tx = beside ? x + s + 5 : big ? 6 : 4; font(c, px); font(c, px * Math.min(1, (w - tx - 2) / Math.max(...lines.map(q => c.measureText(q).width)))); c.fillStyle = '#cfefff';
+    const ty = beside ? top + (h - top - lines.length * step) / 2 : h - foot + (big ? 2 : 0); lines.forEach((line, i) => c.fillText(line, tx, ty + i * step));
   },
   neurons(c, w, h, d, big) {
     const N = d.neurons; const top = label(c, w, h, 'water network'); if (!N) return;
