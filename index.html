@@ -18,6 +18,8 @@
 /* Beside the video the braid comes first and is as wide as the column; the other six share the rest. */
 #graphs.inhud #graph-grid{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto repeat(6,minmax(0,1fr))!important;}#graphs.inhud #graph-grid button{min-width:0;}
 #graphs.inhud #graph-grid button[data-key=braid]{order:-1;height:auto;aspect-ratio:12/13;}
+/* On a computer the equation redraw comes before the barcodes; on a phone it is the other way round. */
+@media (min-width:700px){#graphs.inhud #graph-grid button[data-key=redraw]{order:1;}#graphs.inhud #graph-grid button[data-key=barcodes]{order:2;}#graphs.inhud #graph-grid button:is([data-key=neurons],[data-key=shirt]){order:3;}}
 /* On a computer the column beside the camera is wide enough for the braid to be half the camera across, a
    quarter of its area; the other six go two by two under it. Between 861 and 959 the page has no room. */
 @media (min-width:861px) and (max-width:959px){.screen:not(:fullscreen) #graphs.inhud #graph-grid{grid-template-rows:minmax(0,3.2fr) repeat(6,minmax(0,1fr))!important;}.screen:not(:fullscreen) #graphs.inhud #graph-grid button[data-key=braid]{aspect-ratio:auto;height:100%;}}
