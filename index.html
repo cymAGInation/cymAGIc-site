@@ -23,6 +23,9 @@
 /* On a computer the column beside the camera is wide enough for the braid to be half the camera across, a
    quarter of its area; the other six go two by two under it. Between 861 and 959 the page has no room. */
 @media (min-width:861px) and (max-width:959px){.screen:not(:fullscreen) #graphs.inhud #graph-grid{grid-template-rows:minmax(0,3.2fr) repeat(6,minmax(0,1fr))!important;}.screen:not(:fullscreen) #graphs.inhud #graph-grid button[data-key=braid]{aspect-ratio:auto;height:100%;}}
+/* "Resonance lock" says lock by itself, so it needs no label; in a narrow window it goes under the frequency. */
+.hud .hrow:has(#hud-lk) .k{display:none!important;}
+@media (min-width:861px) and (max-width:959px){#live .screen:not(:fullscreen) .hud .hpanel.withgraphs{grid-template-rows:auto auto minmax(0,1fr);}#live .screen:not(:fullscreen) .hud .hpanel.withgraphs .hrow:has(#hud-lk){grid-column:1/-1;}}
 @media (min-width:960px){#live .livegrid{grid-template-columns:minmax(0,1fr) 292px;gap:32px;}}
 /* The live section uses the room a computer has at its sides: up to 1560 across, less where the window is
    too low for all of the box (its height is 72/107 of its width; 332 is the column beside it and the gap, 56 the edges). */
@@ -497,7 +500,7 @@ function hudRender(s) {
   $('hud-f').innerHTML = (F.freq ? (+F.freq).toFixed(1) : '––') + '<small>Hz</small>';
   $('hud-st').textContent = (F.phase_words || 'resting').toUpperCase();
   $('hud-dot').className = 'hdot' + (F.locked ? ' ok' : '');
-  $('hud-lk').textContent = F.locked ? 'PATTERN HELD' : (F.phase ? 'SEARCHING' : 'IDLE');
+  $('hud-lk').textContent = F.locked ? 'RESONANCE LOCK' : (F.phase ? 'SEARCHING' : 'IDLE');
   const amp = +F.amp || 0;
   $('hud-amp').style.width = Math.min(100, amp / 0.4 * 100) + '%';
   $('hud-amp').parentNode.title = 'drive level ' + amp.toFixed(3);
@@ -941,7 +944,7 @@ function render(s) {
   const L = s.limits, F = s.finder || {};
   if (+freq.min !== L.freq_min || +freq.max !== L.freq_max) { freq.min = L.freq_min; freq.max = L.freq_max; }
   $('live-limits').textContent = 'Frequencies ' + L.freq_min + '–' + L.freq_max + ' Hz. The finder picks the level.';
-  readout.textContent = stuck ? 'reconnecting' : (F.freq ? (+F.freq).toFixed(1).replace(/\.0$/, '') + ' Hz · ' : '') + (F.locked ? 'pattern held' : F.phase_words || '');
+  readout.textContent = stuck ? 'reconnecting' : (F.freq ? (+F.freq).toFixed(1).replace(/\.0$/, '') + ' Hz · ' : '') + (F.locked ? 'resonance lock' : F.phase_words || '');
   $('live-amp').textContent = 'Finder: ' + (resting ? 'closed for now' : stuck ? 'reconnecting' : F.phase_words || '–');
   const d = s.drive;
   $('live-drivewhat').textContent = 'Input: ' + (resting ? 'silence' : driveLabel(d));
