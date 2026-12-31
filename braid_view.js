@@ -334,17 +334,18 @@ const read = buffer => {                           // both kinds of message, to 
   return { head, xy, half, high, hue, sat, names, waves };
 };
 
-const MELT = 800, LAY = 3000;
+const MELT = 800, LAY = 3000, WAKE = 900;
 class BraidView {
-  constructor({ box, url, delay = () => 0, on = () => {}, fit, fat = 1, pace = 0, seen = true }) {
+  constructor({ box, url, delay = () => 0, on = () => {}, fit, fat = 1, pace = 0, seen = true, fades = 0 }) {
     const now = v => typeof v === 'function' ? v : () => v;
-    Object.assign(this, { box, url, delay, on, fit, fat: now(fat), pace: now(pace), seen: now(seen) });
+    Object.assign(this, { box, url, delay, on, fit, fat: now(fat), pace: now(pace), seen: now(seen), fades });      // fades: ms it takes to fade away once the tone is off (0: the last braid stays)
     this.canvases = [0, 1].map(() => { const c = document.createElement('canvas'); c.className = 'braid'; c.setAttribute('aria-hidden', 'true'); box.appendChild(c); return c; });
     this.sheets = this.canvases.map(c => new Sheet(c));
     this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.top = 0; this.running = 0; this._clear();
   }
-  _clear() { this.queue = []; this.weave = null; this.had = 0; this.came = this.laying = 0; this.old = null; for (const s of this.sheets) { s.count = 0; s.canvas.style.opacity = 0; } }
+  _clear() { this.queue = []; this.left = this.glow = null; this._wipe(); }
+  _wipe() { this.weave = null; this.had = 0; this.came = this.laying = 0; this.old = null; for (const s of this.sheets) { s.count = 0; s.canvas.style.opacity = 0; } }
   start() { if (this.on_) return; this.on_ = true; const run = ++this.running; this._clear(); this._follow(run); let last = performance.now();
     const frame = now => { if (run !== this.running) return; this._frame(now, Math.min(.1, (now - last) / 1000)); last = now; requestAnimationFrame(frame); }; requestAnimationFrame(frame); }
   stop() { this.on_ = false; this.running++; if (this.ask) this.ask.abort(); this._clear(); }
@@ -366,8 +367,12 @@ class BraidView {
       } catch (e) { if (run !== this.running) return; this.on({ trouble: "The weaver isn't answering. Trying again." }); n = 0; await nap(1500); }
     }
   }
+  _rest(head) {                                      // with the tone off the braid is only a memory: it fades, and stays away until the next tone has woven a new one, laid down afresh
+    if (!head.playing) this.left = head.weave; else if (this.left !== null && head.weave !== this.left) { this.left = null; if (!this.glow) this._wipe(); }
+    if (this.glow === null) this.glow = this.left === null ? 1 : 0;
+  }
   _show(w, now) {
-    const { head } = w; this.on(head);
+    const { head } = w; this.on(head); if (this.fades) this._rest(head);
     if (!head.points) { this._clear(); return; }
     const s = this.sheets[this.top];
     if (head.kind === 'braid' && head.weave === this.weave && s.count && s.points === head.points) { s.move(w.xy); if (w.waves || !head.sway) s.rock(w.waves); return; }
@@ -385,6 +390,7 @@ class BraidView {
     if (!this.seen()) return;
     const wait = w => w.names && w.head.weave !== this.weave && this.laying && now - this.laying < LAY;       // no mending while it is being laid down
     while (this.queue.length && this.queue[0][0] <= now && !wait(this.queue[0][1])) this._show(this.queue.shift()[1], now);
+    if (this.fades && this.glow !== null) { const g = this.glow = this.left === null ? Math.min(1, this.glow + real * 1000 / WAKE) : Math.max(0, this.glow - real * 1000 / this.fades); this.box.style.opacity = g * g * (3 - 2 * g); if (!g) return; }
     const melt = this.calm ? 1 : Math.min(1, (now - this.came) / MELT), laid = this.laying ? Math.min(1, (now - this.laying) / LAY) : 1, t = this.calm ? 0 : now / 1000;
     const s = this.sheets[this.top]; if (!s.count) return;
     for (const q of this.sheets) q.fat = this.fat();
