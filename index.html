@@ -611,7 +611,8 @@ graphBox.tabIndex = -1; document.body.appendChild(graphBox);          // it take
 // The braid (braid_view.js, from Dish Live's /braid): one drawing that lies in its tile, and moves into the big box
 // while that is open. In the tile it asks about once a second, and not at all while the tile is out of sight.
 const ropes = document.createElement('div'); ropes.className = 'ropes'; ropes.hidden = true;
-let ropesOk = false, ropesAsked = false, ropesSeen = false;
+let ropesOk = false, ropesAsked = false, ropesSeen = false, ropesFail = false;
+const maskOnly = () => ropesFail || !ropesOk && !!lastState && !lastState.braid;      // no braid to be had here: the masked view stands in. While it is only on its way the tile waits with its name
 const ropesBig = () => ropes.parentNode === graphBox;
 async function weaveTile() {
   const tile = [...graphGrid.children].find(b => b.dataset.key === 'braid'); if (ropesAsked || !tile) return;
@@ -621,8 +622,8 @@ async function weaveTile() {
     tile.appendChild(ropes); ropes.hidden = false;
     new IntersectionObserver(E => ropesSeen = E[E.length - 1].isIntersecting).observe(tile);
     new BraidView({ box: ropes, url: BENCH + '/braid', fit: 1, fat: () => ropes.clientWidth > 120 ? 1.35 : 1.7, pace: () => ropesBig() ? 400 : 800, fades: EQ_OUT, seen: () => !ropesOk || ropesBig() || ropesSeen,      // the first one at once, so it is there when the tile scrolls into sight
-      on: head => { eqTell(head); if (head.trouble) return; ropes.classList.toggle('rest', !head.playing); if (!ropesOk) { ropesOk = true; drawGraph(tile.firstChild, 'braid', false); } } }).start();
-  } catch (e) { console.warn('braid', e); ropes.remove(); }           // no WebGL here: the tile stays the masked view
+      on: head => { eqTell(head); if (head.trouble) return; ropes.classList.toggle('rest', !head.playing); if (!ropesOk) { ropesOk = true; drawGraph(tile.firstChild, 'braid', false); if (graphBox.open && graphOpen === 'braid') tile.click(); } } }).start();
+  } catch (e) { console.warn('braid', e); ropes.remove(); ropesFail = true; drawGraph(tile.firstChild, 'braid', false); }           // no WebGL here: the tile stays the masked view
 }
 function ropesHome() {                             // back into its tile
   if (!ropesBig()) return;
@@ -846,7 +847,7 @@ const DRAW = {
     if (C.now && C.now[0] != null) { c.fillStyle = '#ff5252'; c.beginPath(); c.arc(X(C.now[0]), Y(C.now[1]), 3.2, 0, 7); c.fill(); }
   },
   braid(c, w, h, d, big) {                          // the ropes lie over this in their own box; without them, the masked view
-    if (!ropesOk) return DRAW.mask(c, w, h, d, big);
+    if (maskOnly()) return DRAW.mask(c, w, h, d, big);
     const short = h < 45, name = short ? ['TOPOLOGICAL', 'BRAID'] : ['TOPOLOGICAL BRAID'];      // the video's side panel has short, wide tiles
     let px = Math.max(7, Math.min(12, h / 14)); font(c, px); px *= Math.min(1, (w - 7) / c.measureText(name[0]).width);
     font(c, px); c.fillStyle = '#5fd8ea'; name.forEach((line, i) => c.fillText(line, 4, 3 + i * (px + 2)));
@@ -913,7 +914,7 @@ function buildGraphs() {
     const b = document.createElement('button'); b.type = 'button'; b.dataset.key = key; b.title = title;
     b.innerHTML = '<canvas></canvas><b></b>'; b.lastChild.textContent = title;
     b.firstChild.setAttribute('role', 'img'); b.firstChild.setAttribute('aria-label', key === 'shirt' ? 'A frog next to a shirt with a cymatic on it: make a shirt from the live dish' : title + ', drawn live from the resonance finder');
-    b.onclick = key === 'shirt' ? openShirt : () => { ropesHome(); graphOpen = key; const mask = key === 'braid' && !ropesOk; graphBox.querySelector('span').textContent = mask ? 'Masked view' : title; graphBox.querySelector('.graphdesc').textContent = GRAPH_WORDS[mask ? 'mask' : key] || '';
+    b.onclick = key === 'shirt' ? openShirt : () => { ropesHome(); graphOpen = key; const mask = key === 'braid' && maskOnly(); graphBox.querySelector('span').textContent = mask ? 'Masked view' : title; graphBox.querySelector('.graphdesc').textContent = GRAPH_WORDS[mask ? 'mask' : key] || '';
       if (key === 'braid' && ropesOk) { for (const side of ['width', 'height', 'left', 'top']) ropes.style[side] = ''; graphBox.classList.add('withropes'); graphBox.querySelector('.graphdesc').before(ropes); } if (!graphBox.open) { graphBox.showModal(); graphBox.focus(); } drawGraph(graphBox.querySelector('canvas'), key, true); };
     graphGrid.appendChild(b);
   }
