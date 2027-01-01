@@ -164,7 +164,7 @@ async function loadGallery() {
   try {
     const data = await (await read(bench+'/gallery')).json();
     for(const photo of data.photos) {
-      const item={gallery:Number(photo.hz).toFixed(1),at:String(photo.at),v:String(photo.v)};
+      const item={gallery:Number(photo.hz).toFixed(2).replace(/0$/,''),at:String(photo.at),v:String(photo.v)};
       const value=sourceKey(item);
       if(!Array.from(source.options).some(o=>o.value===value))addSource(value,item.gallery+' Hz · Saved photo');
     }
